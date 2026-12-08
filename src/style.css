@@ -413,7 +413,7 @@ select, .editor input, .editor textarea {
 .gate-heading p { display: flex; align-items: center; gap: 6px; color: var(--accent-strong); font-size: 12px; }
 .gate-table, .history-table { width: 100%; border-collapse: collapse; text-align: left; color: var(--ink); font-size: 13px; }
 .gate-table { min-width: 710px; }
-.history-table { min-width: 880px; }
+.history-table { min-width: 960px; }
 .gate-table th, .gate-table td, .history-table th, .history-table td {
   padding: 10px 15px; border-top: 1px solid var(--soft-line); vertical-align: top;
 }
@@ -479,3 +479,17 @@ select, .editor input, .editor textarea {
   .gate-table th:first-child, .history-table th:first-child { position: sticky; inset-inline-start: 0; border-inline-end: 1px solid var(--line); }
   .gate-table tbody th:first-child, .history-table tbody th:first-child { background: var(--paper); }
 }
+
+
+.flow-source-cold { --flow-color: #8270a3; }
+.flow-source-referral { --flow-color: #4e806b; }
+.flow-source-recruiter { --flow-color: #477b99; }
+.flow-source-other, .flow-source-unrecorded { --flow-color: #807888; }
+.flow-source-label { font-size: 11px; }
+.source-heading { align-items: center; }
+.milestone-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; min-width: 0; color: var(--muted); font-size: 12px; }
+.source-table { min-width: 515px; }
+.source-table td:last-child { color: var(--ink); font-variant-numeric: tabular-nums; }
+.source-rate { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.source-rate > span { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.source-note { padding: 8px 15px 12px; color: var(--muted); font-size: 12px; }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import context from '../fixtures/product-design/context.json'
 import records from '../fixtures/product-design/records.json'
 import { addMonths, applicationOpen, availableDeadlines, reapplyTiming } from '../src/career'
-import { buildFunnel, layoutFunnel } from '../src/funnel-model'
+import { buildFunnel, compareSources, layoutFunnel } from '../src/funnel-model'
 import { plannerWindow } from '../src/Planner'
 import { anchorRecords, applyEdits, editsSchema, emptyEdits, parseWorkspace } from '../src/data'
 
@@ -103,7 +103,7 @@ describe('career planning and application evidence', () => {
     expect(graph.nodes.find((item) => item.id === 'gate:portfolio')?.applicationIds).not.toContain('app-fieldline')
     expect(graph.flows.find((item) => item.from === 'applied' && item.to === 'outcome:rejected')?.applicationIds).toEqual(['app-design-kinship'])
     const layout = layoutFunnel(graph, workspace.records.applications.length)
-    expect(new Set(layout.nodes.filter((item) => !item.outcome).map((item) => item.y)).size).toBe(1)
+    expect(new Set(layout.nodes.filter((item) => !item.outcome && !item.source).map((item) => item.y)).size).toBe(1)
     const lead = layout.ribbons.find((item) => item.from.id === 'applied' && item.to.id === 'gate:review')!
     expect(lead.sourceY).toBe(lead.targetY)
     const bypass = layout.ribbons.find((item) => item.from.id === 'applied' && item.to.id === 'outcome:rejected')!
@@ -155,4 +155,19 @@ it('retains an active submitted application and excludes its deadline after gate
   expect(merged.applications).toContainEqual(item)
   expect(applicationOpen(item, true)).toBe(true)
   expect(availableDeadlines(merged, () => true).map((record) => record.id)).not.toContain('staff-patch')
+})
+
+
+it('gives every application one source and compares rates with the same milestone', () => {
+  const workspace = parseWorkspace(context, records)
+  const funnel = buildFunnel(workspace.records.applications, workspace.context.interviewGates, () => false)
+  const compared = compareSources(funnel, 'recruiter')
+  const bySource = new Map(compared.map((item) => [item.node.source, item]))
+  expect(compared.flatMap((item) => item.node.applicationIds).sort()).toEqual(workspace.records.applications.map(({ id }) => id).sort())
+  expect(bySource.get('referral')).toMatchObject({ reached: 5, offers: 1, active: 2 })
+  expect(bySource.get('cold')).toMatchObject({ reached: 4, offers: 0, active: 2 })
+  expect(bySource.get('unrecorded')?.node.applicationIds).toEqual(['app-paper'])
+  expect(funnel.flows.filter((flow) => flow.to === 'applied').flatMap((flow) => flow.applicationIds)).toHaveLength(workspace.records.applications.length)
+  const later = compareSources(funnel, 'portfolio').find((item) => item.node.source === 'referral')
+  expect(later?.reached).toBe(3)
 })

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { BackLink, Empty, MoreLink, PageHeading, Panel, SelectControl } from './controls'
 import { applicationOutcome, decisionLabels, reapplyTiming, sortedGates } from './career'
-import { decisionKinds, formatDay, progressError } from './data'
+import { applicationSourceLabels, applicationSources, decisionKinds, formatDay, progressError } from './data'
 import type { Application, Opportunity } from './data'
 import type { Model } from './views'
 
@@ -21,6 +21,18 @@ function DisplayDate({ date }: { date?: string }) {
   return date ? <time dateTime={date}>{formatDay(date, dateOptions)}</time> : <span className="unrecorded">Unrecorded</span>
 }
 
+function SourceSelect({ id, source }: { id: string; source?: Application['source'] }) {
+  return (
+    <SelectControl id={id} name="application-source" defaultValue={source ?? 'unrecorded'}>
+      {applicationSources.map((value) => <option key={value} value={value}>{applicationSourceLabels[value]}</option>)}
+    </SelectControl>
+  )
+}
+
+function readSource(values: FormData) {
+  return applicationSources.find((source) => source === values.get('application-source'))
+}
+
 export function ApplicationList({ model, applications }: { model: Model; applications: Application[] }) {
   if (applications.length === 0) return <Empty>No applications match this view.</Empty>
   return (
@@ -28,7 +40,7 @@ export function ApplicationList({ model, applications }: { model: Model; applica
     <p className="scroll-hint">Scroll for outcomes, decision dates, and reapplication timing.</p>
     <div className="history-scroll" role="region" aria-label="Scrollable application history" tabIndex={0}>
       <table className="history-table">
-        <thead><tr><th scope="col">Role / company</th><th scope="col">Applied</th><th scope="col">Last recorded gate</th><th scope="col">Outcome</th><th scope="col">Decision date</th><th scope="col">Reapply</th></tr></thead>
+        <thead><tr><th scope="col">Role / company</th><th scope="col">Applied</th><th scope="col">Source</th><th scope="col">Last recorded gate</th><th scope="col">Outcome</th><th scope="col">Decision date</th><th scope="col">Reapply</th></tr></thead>
         <tbody>
           {applications.toSorted((a, b) => b.appliedOn.localeCompare(a.appliedOn)).map((application) => {
             const item = model.index.opportunities.get(application.opportunityId)!
@@ -40,6 +52,7 @@ export function ApplicationList({ model, applications }: { model: Model; applica
               <tr key={application.id}>
                 <th scope="row"><a href={'#pipeline/application/' + application.id}>{item.title}</a><span>{company.name}</span></th>
                 <td><DisplayDate date={application.appliedOn} /></td>
+                <td>{applicationSourceLabels[application.source ?? 'unrecorded']}</td>
                 <td>{reached?.label ?? <span className="unrecorded">Unrecorded</span>}</td>
                 <td>{applicationOutcome(application, closed)}</td>
                 <td><DisplayDate date={application.decision?.date} /></td>
@@ -103,13 +116,15 @@ export function RecordApplication({ item, model, onSave }: {
     const values = new FormData(event.currentTarget)
     const appliedOn = String(values.get('appliedOn'))
     const notes = String(values.get('notes') ?? '').trim() || undefined
-    onSave({ id: crypto.randomUUID(), opportunityId: item.id, outcome: 'In progress', open: true, appliedOn, gateHistory: [], notes })
+    onSave({ id: crypto.randomUUID(), opportunityId: item.id, outcome: 'In progress', open: true, appliedOn, source: readSource(values), gateHistory: [], notes })
     setEditing(false)
   }
   return editing ? (
     <form className="record-application form-row" onSubmit={save}>
       <label htmlFor="new-applied-on">Application date</label>
       <input name="appliedOn" id="new-applied-on" type="date" min="0001-01-01" max={model.date} defaultValue={model.date} required />
+      <label htmlFor="new-application-source">Application source</label>
+      <SourceSelect id="new-application-source" />
       <div className="record-notes">
         <label htmlFor="new-application-notes">Submission notes (optional)</label>
         <textarea name="notes" id="new-application-notes" rows={2} maxLength={800} />
@@ -141,6 +156,7 @@ export function ApplicationDetail({ application, model, onSave }: {
     const updated: Application = {
       ...baseline,
       appliedOn: String(input.get('appliedOn')),
+      source: readSource(input),
       gateHistory: gates.flatMap((gate) => {
         const day = String(input.get('gate-' + gate.id) ?? '')
         return day ? [{ gateId: gate.id, date: day }] : []
@@ -173,6 +189,8 @@ export function ApplicationDetail({ application, model, onSave }: {
             <form className="progress-form" onSubmit={save} onChange={() => setError('')}>
               <label htmlFor="applied-on">Applied on</label>
               <input name="appliedOn" id="applied-on" type="date" min="0001-01-01" max={model.date} defaultValue={baseline.appliedOn} required />
+              <label htmlFor="edit-application-source">Application source</label>
+              <SourceSelect id="edit-application-source" source={baseline.source} />
               {gates.length > 0 && (
                 <fieldset>
                   <legend>Recorded interview gates</legend>
@@ -199,6 +217,7 @@ export function ApplicationDetail({ application, model, onSave }: {
           ) : (
             <dl className="facts">
               <div><dt>Applied</dt><dd><DisplayDate date={application.appliedOn} /></dd></div>
+              <div><dt>Application source</dt><dd>{applicationSourceLabels[application.source ?? 'unrecorded']}</dd></div>
               <div><dt>Outcome</dt><dd>{applicationOutcome(application, closed)}</dd></div>
               <div><dt>Decision date</dt><dd><DisplayDate date={application.decision?.date} /></dd></div>
               {application.notes && <div><dt>Submission and feedback notes</dt><dd className="application-notes">{application.notes}</dd></div>}

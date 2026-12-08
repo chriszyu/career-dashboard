@@ -1,5 +1,6 @@
 import { applicationOpen, decisionKind, sortedGates } from './career'
-import type { Application, Gate } from './data'
+import { applicationSourceLabels, applicationSources } from './data'
+import type { Application, ApplicationSource, Gate } from './data'
 
 const outcomes = {
   active: 'In progress',
@@ -19,6 +20,7 @@ type Node = {
   column: number
   applicationIds: string[]
   outcome?: Outcome
+  source?: ApplicationSource
 }
 
 type Flow = {
@@ -32,10 +34,13 @@ export type FunnelSelection = { id: string; label: string; applicationIds: strin
 
 export function buildFunnel(applications: Application[], gates: Gate[], isClosed: (item: Application) => boolean) {
   const nodes: Node[] = [
-    { id: 'applied', label: 'Applied', column: 0, applicationIds: [] },
-    ...gates.map((gate, index) => ({ id: 'gate:' + gate.id, label: gate.label, column: index + 1, applicationIds: [] })),
+    ...applicationSources.map((source) => ({
+      id: 'source:' + source, label: applicationSourceLabels[source], column: 0, applicationIds: [], source,
+    })),
+    { id: 'applied', label: 'Applied', column: 1, applicationIds: [] },
+    ...gates.map((gate, index) => ({ id: 'gate:' + gate.id, label: gate.label, column: index + 2, applicationIds: [] })),
     ...(Object.keys(outcomes) as Outcome[]).map((outcome) => ({
-      id: 'outcome:' + outcome, label: outcomes[outcome], column: gates.length + 1, applicationIds: [], outcome,
+      id: 'outcome:' + outcome, label: outcomes[outcome], column: gates.length + 2, applicationIds: [], outcome,
     })),
   ]
   const byId = new Map(nodes.map((node) => [node.id, node]))
@@ -47,7 +52,7 @@ export function buildFunnel(applications: Application[], gates: Gate[], isClosed
   for (const application of applications) {
     const reached = sortedGates(application, gates)
     const outcome = decisionKind(application) ?? (applicationOpen(application, isClosed(application)) ? 'active' : 'unknown')
-    const steps = ['applied', ...reached.map(({ id }) => 'gate:' + id), 'outcome:' + outcome]
+    const steps = ['source:' + (application.source ?? 'unrecorded'), 'applied', ...reached.map(({ id }) => 'gate:' + id), 'outcome:' + outcome]
     steps.forEach((step, index) => {
       byId.get(step)!.applicationIds.push(application.id)
       if (index === 0) return
@@ -68,22 +73,42 @@ export function buildFunnel(applications: Application[], gates: Gate[], isClosed
     })
   }
 
-  return { nodes: nodes.filter((node) => !node.outcome || node.applicationIds.length), flows: [...flows.values()], metrics, unknownRejectionGate }
+  return { nodes: nodes.filter((node) => (!node.outcome && !node.source) || node.applicationIds.length), flows: [...flows.values()], metrics, unknownRejectionGate }
+}
+
+export function compareSources(funnel: ReturnType<typeof buildFunnel>, gateId: string) {
+  const milestone = funnel.nodes.find((node) => node.id === 'gate:' + gateId)
+  const reached = new Set(funnel.nodes.flatMap((node) => (
+    milestone && !node.outcome && node.column >= milestone.column ? node.applicationIds : []
+  )))
+  const offers = new Set(funnel.nodes.flatMap((node) => (
+    node.outcome === 'offer' || node.outcome === 'hired' ? node.applicationIds : []
+  )))
+  const active = new Set(funnel.nodes.find((node) => node.outcome === 'active')?.applicationIds)
+  return funnel.nodes.filter((node) => node.source).map((node) => ({
+    node,
+    reached: node.applicationIds.filter((id) => reached.has(id)).length,
+    offers: node.applicationIds.filter((id) => offers.has(id)).length,
+    active: node.applicationIds.filter((id) => active.has(id)).length,
+  }))
 }
 
 export function layoutFunnel(funnel: ReturnType<typeof buildFunnel>, applicationCount: number) {
   const endColumn = Math.max(...funnel.nodes.map((item) => item.column))
-  const width = Math.max(980, endColumn * 132 + 160)
+  const appliedX = 252
+  const width = Math.max(1080, (endColumn - 1) * 132 + appliedX + 148)
   const unit = Math.min(18, 200 / Math.max(1, applicationCount))
   const outcomeGap = 20
   const top = 78
   const barWidth = 9
   let nextOutcome = top
+  let nextSource = top
 
   const nodes = funnel.nodes.map((node) => {
     const height = node.applicationIds.length * unit
-    const x = 24 + node.column / Math.max(1, endColumn) * (width - 172)
-    const y = node.outcome ? nextOutcome : top
+    const x = node.source ? 165 : appliedX + (node.column - 1) / Math.max(1, endColumn - 1) * (width - 148 - appliedX)
+    const y = node.source ? nextSource : node.outcome ? nextOutcome : top
+    if (node.source) nextSource += height + 16
     if (node.outcome) nextOutcome += height + outcomeGap
     return { ...node, x, y, height, incomingY: y, outgoingY: y }
   })
@@ -139,6 +164,6 @@ export function layoutFunnel(funnel: ReturnType<typeof buildFunnel>, application
     const path = 'M ' + x1 + ' ' + y1 + upper + ' L ' + x2 + ' ' + bottom2 + bottom + ' Z'
     return { ...flow, from, to, path, lane }
   })
-  const floor = Math.max(top + applicationCount * unit, nextOutcome, ...exitLanes.map((lane) => lane.bottom))
+  const floor = Math.max(top + applicationCount * unit, nextOutcome, nextSource, ...exitLanes.map((lane) => lane.bottom))
   return { nodes, ribbons, width, height: floor + 24, barWidth }
 }

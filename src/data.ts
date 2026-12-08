@@ -16,10 +16,21 @@ const reapplyPolicy = z.object({
   source: text,
   sourceUrl: z.url({ protocol: /^https?$/ }).optional(),
 })
+export const applicationSources = ['cold', 'referral', 'recruiter', 'other', 'unrecorded'] as const
+export type ApplicationSource = typeof applicationSources[number]
+export const applicationSourceLabels: Record<ApplicationSource, string> = {
+  cold: 'Cold application',
+  referral: 'Referral',
+  recruiter: 'Recruiter submission',
+  other: 'Other',
+  unrecorded: 'Unrecorded source',
+}
+
 export const decisionKinds = ['rejected', 'withdrew', 'paused', 'offer', 'hired'] as const
 export const applicationSchema = record.extend({
   opportunityId: id,
   appliedOn: day,
+  source: z.enum(applicationSources).optional(),
   outcome: text,
   open: z.boolean().optional(),
   notes: text.max(800).optional(),
