@@ -4,7 +4,9 @@ An open-source dashboard for keeping up with the people, conversations, and foll
 
 **[Try the fictional Product Design demo](https://chriszyu.github.io/career-dashboard/)** · [Use it for your field](#use-it-for-your-field) · [Contribute](CONTRIBUTING.md)
 
-<!-- Walkthrough video goes here -->
+49-second walkthrough with on-screen captions.
+
+https://github.com/user-attachments/assets/fa87fee3-891e-4e81-a81a-dbe1d4f0b5cc
 
 ## The problem
 
