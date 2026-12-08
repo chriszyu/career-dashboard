@@ -12,7 +12,11 @@
 - The desktop suite verified that edits and reset stay in sync across tabs. A separate Customer Success workspace loaded from outside the repository, exposed an invalid reference, and kept a long custom stage label within a 320px layout.
 - The production artifact contains the static page, CSS, and bundled demo. The local workspace reader is absent from the artifact.
 
+## Verified published
+
+- [GitHub Pages](https://chriszyu.github.io/career-dashboard/) was deployed from `9edec62`. The [deployment](https://github.com/chriszyu/career-dashboard/actions/runs/48091076674) passed its build and publish jobs. The downloaded Pages artifact matched the locally audited build.
+- Both README stories, bookmarked interview reload, keyboard focus, and the automated accessibility checks passed on live Pages in desktop Chrome and mobile emulation. The desktop check also verified edits and reset across tabs.
+
 ## Pending
 
-- Public release approval, GitHub Pages deployment, and smoke checks on the live URL.
 - In-product onboarding is a future feature.
