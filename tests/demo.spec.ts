@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 test('a relationship without a job stays visible and survives reload', async ({ page }, testInfo) => {
   await page.goto('./')
   await expect(page.getByRole('heading', { name: 'Career overview' })).toBeVisible()
-  await expect(page.getByText('Fictional demo')).toBeVisible()
+  await expect(page.getByText('Fictional demo', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Application deadlines' })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('overview.png'), fullPage: true })
   await page.getByRole('link', { name: 'Share the revised case study' }).click()

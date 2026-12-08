@@ -2,15 +2,16 @@
 
 ## Current
 
-- The local Product Design demo adds a six-month planner and a stage-aligned application Sankey. Applied branches show the recorded source, including inbound recruiter and hiring team outreach as well as recruiter submissions. The comparison table shows each source’s denominator, milestone reach, offer or hire, and in-progress counts. Application records track a submission date, reached gates, decision dates, and submission or feedback notes. Recorded company policies provide scoped reapplication review dates.
-- The calendar distinguishes scheduled events and recorded deadlines from suggestions. The funnel counts documented gate visits and retains earlier application attempts. Private workspaces use the same configurable schema outside the repository.
+- The Product Design demo includes a six-month planner and a stage-aligned Sankey in Application history. Applied branches show recorded cold, referral, inbound recruiter, inbound hiring team, recruiter submission, and unrecorded sources. Application records retain dated submissions, reached gates, decisions, notes, and scoped reapplication policy reviews.
+- Interviews groups Upcoming, Needs debrief, and Reviewed. Confirmed rounds support a three-dimension debrief and one practice step, which can appear on an upcoming comparable round. Interview attendance and debriefs are independent of recorded application progress.
+- Companies compares exactly three configurable dimensions, with dated assessments, evidence, people, and roles in each company profile. Overview includes a dated, fictional Market pulse and a qualitative outlook alongside the planner. The README walks through all three features and the local-workspace configuration.
 
 ## Verified locally
 
-- Type checking, production build, and 13 data tests passed with Node.js 24. The data tests cover month boundaries, overlapping rejection dates, policy scope, earlier storage, aligned stage tops, independent applications, and source-specific counts. An outreach-only opportunity stays outside the application funnel.
-- 16 Chrome browser checks passed across desktop and mobile emulation. They cover calendar interaction, funnel and source filtering, source edits, keyboard focus, automated accessibility checks, application edits and reload, the dropdown chevron inset, alternate workspaces, and the baseline relationship and interview flows. Two viewport-independent checks ran once on desktop.
-- Inspected desktop and mobile renders. The main ribbons align at the top, exits take separate tracks below bypassed gates, and scroll cues identify offscreen columns on narrow screens.
-- The production bundle was checked for demo-only inputs and omission of the local workspace endpoint.
+- Type checking, the production build, and 16 data tests passed with Node.js 24. Coverage includes the validated company rubric, legacy edits, independent debriefs and application history, complete-month market comparisons, planner dates, reapplication policy scope, funnel alignment, and source comparisons.
+- 20 Chrome browser checks passed across desktop and mobile emulation. They exercise cancellation and restoration, keyboard and edit focus, feedback validation, persisted debriefs with unchanged funnel counts, three-dimension comparison, renamed criteria, missing and incomparable market data, expired deadlines, the alternate workspace, and relationship and application history workflows. Two viewport-independent checks ran once on desktop.
+- Inspected the rendered Interviews, debrief, Companies, and Market pulse views on desktop and mobile. Automated accessibility checks passed. Physical-device and spoken screen-reader behavior were outside this local verification.
+- Inspected the production artifacts and public fixture changes. The build bundles the authored fictional workspace and omits the local workspace endpoint.
 
 ## Verified published
 
@@ -19,5 +20,5 @@
 
 ## Pending
 
-- Publish and smoke-test the current planner and funnel revision on GitHub Pages.
+- Deploy and smoke-test the current revision through the manual GitHub Pages workflow.
 - In-product onboarding is a future feature.

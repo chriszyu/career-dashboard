@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {
-  ArrowUpRight, BriefcaseBusiness, Building2, CalendarDays, ChevronRight, CircleCheck,
+  ArrowUpRight, BriefcaseBusiness, Building2, CalendarDays, ChevronRight,
   ClipboardList, Clock3, MessageCircle, Plus, Search, UsersRound,
 } from 'lucide-react'
 import {
@@ -10,8 +10,13 @@ import { availableDeadlines } from './career'
 import { ApplicationList, ApplicationTiming, RecordApplication } from './applications'
 import { Funnel } from './Funnel'
 import { Planner } from './Planner'
+import { InterviewReviewPanel, comparableDebrief } from './Interviews'
+import type { SaveInterviewReview } from './Interviews'
+import { CompanyComparison, CompanyFit } from './CompanyFit'
+import type { SaveCompanyAssessment } from './CompanyFit'
+import { MarketPulse } from './MarketPulse'
 import type { FunnelSelection } from './funnel-model'
-import { formatDay, indexRecords, shiftDay, today } from './data'
+import { formatDay, indexRecords, shiftDay, today, upcomingInterview } from './data'
 import type { Application, Interview, Opportunity, Person, Records, Workspace } from './data'
 
 export type Model = {
@@ -91,13 +96,17 @@ function OpportunityList({ opportunities, model }: { opportunities: Opportunity[
   )
 }
 
-function InterviewList({ interviews, model }: { interviews: Interview[]; model: Model }) {
-  if (interviews.length === 0) return <Empty>No interviews scheduled.</Empty>
+function InterviewList({ interviews, model, reviews = false, empty = 'No interviews scheduled.' }: {
+  interviews: Interview[]; model: Model; reviews?: boolean; empty?: string
+}) {
+  if (interviews.length === 0) return <Empty>{empty}</Empty>
   return (
     <ul className="row-list">
       {interviews.map((item) => {
         const application = model.index.applications.get(item.applicationId)!
         const opportunity = model.index.opportunities.get(application.opportunityId)!
+        const upcoming = reviews && upcomingInterview(item, model.date)
+        const comparable = upcoming && comparableDebrief(item, model.records.interviews, model.date)
         return (
           <li key={item.id}>
             <a className="record-row interview-row" href={interviewUrl(item.id)}>
@@ -105,6 +114,10 @@ function InterviewList({ interviews, model }: { interviews: Interview[]; model: 
               <span className="row-text">
                 <strong>{item.title}</strong>
                 <span>{model.index.companies.get(opportunity.companyId)!.name} · {item.time}</span>
+                {comparable && <span className="review-row-note">Practice step from a past round</span>}
+                {reviews && !upcoming && item.status !== 'canceled' && (
+                  <span className="review-row-note">{item.debrief ? 'Practice next · ' + item.debrief.practiceAction : item.status === 'held' ? 'Ready to debrief' : 'Attendance unconfirmed'}</span>
+                )}
               </span>
               <ChevronRight size={16} className="row-arrow" aria-hidden="true" />
             </a>
@@ -182,9 +195,10 @@ export function Home({ model, onToggle }: { model: Model; onToggle: (item: Follo
   const pending = records.followUps.filter((item) => !item.completed)
     .sort((left, right) => left.dueOn.localeCompare(right.dueOn))
   const open = records.opportunities.filter((item) => stages.get(item.stageId)!.group !== 'closed')
-  const upcoming = records.interviews.filter((item) => item.date >= date)
+  const upcoming = records.interviews.filter((item) => upcomingInterview(item, date))
     .sort((left, right) => left.date.localeCompare(right.date))
   const deadlines = availableDeadlines(records, (item) => stages.get(item.stageId)?.group === 'lead')
+    .filter((item) => item.deadline >= date)
     .sort((left, right) => left.deadline.localeCompare(right.deadline))
   const summaries = [
     { label: 'People in your network', count: records.people.length, href: '#network', icon: UsersRound, tone: 'lilac' },
@@ -230,7 +244,10 @@ export function Home({ model, onToggle }: { model: Model; onToggle: (item: Follo
           <div className="panel-footer"><MoreLink href="#pipeline/interviews">View interviews</MoreLink></div>
         </Panel>
       </div>
-      <div className="overview-plan"><Planner model={model} /></div>
+      <div className="overview-plan stack">
+        <Planner model={model} />
+        <MarketPulse series={records.marketPulse} date={date} />
+      </div>
       <Panel title="Open opportunities" action={<MoreLink href="#pipeline">View pipeline</MoreLink>}>
         <OpportunityList opportunities={open.slice(0, 5)} model={model} />
       </Panel>
@@ -334,6 +351,8 @@ export function Pipeline({ model, view }: { model: Model; view: PipelineView }) 
   ))
   const selected = selection ? records.applications.filter((item) => selection.applicationIds.includes(item.id)) : records.applications
   const interviews = records.interviews.toSorted((left, right) => left.date.localeCompare(right.date))
+  const activeInterviews = interviews.filter((item) => upcomingInterview(item, model.date))
+  const previousInterviews = interviews.filter((item) => !upcomingInterview(item, model.date)).reverse()
   const tabs = [
     { title: 'Opportunities', id: 'opportunities', href: '#pipeline' },
     { title: 'Interviews', id: 'interviews', href: '#pipeline/interviews' },
@@ -341,7 +360,7 @@ export function Pipeline({ model, view }: { model: Model; view: PipelineView }) 
   ]
   return (
     <>
-      <PageHeading title="Pipeline">Target roles · {model.context.targetRoles.join(' · ')}</PageHeading>
+      <PageHeading title={view === 'interviews' ? 'Interviews' : 'Pipeline'}>{view === 'interviews' ? 'Prepare for your next round and review how past interviews went.' : 'Target roles · ' + model.context.targetRoles.join(' · ')}</PageHeading>
       <nav className="view-tabs" aria-label="Pipeline views">
         {tabs.map((tab) => <a href={tab.href} key={tab.id} aria-current={view === tab.id ? 'page' : undefined}>{tab.title}</a>)}
       </nav>
@@ -360,10 +379,14 @@ export function Pipeline({ model, view }: { model: Model; view: PipelineView }) 
       )}
       {view === 'interviews' && (
         <div className="stack">
-          <Panel title="Upcoming interviews"><InterviewList model={model} interviews={interviews.filter((item) => item.date >= model.date)} /></Panel>
-          <Funnel model={model} selection={selection} onSelect={setSelection} />
-          {selection && <Panel title="Applications in this path"><ApplicationList model={model} applications={selected} /></Panel>}
-          <Panel title="Past interviews"><InterviewList model={model} interviews={interviews.filter((item) => item.date < model.date).reverse()} /></Panel>
+          <Panel title="Upcoming"><InterviewList model={model} interviews={activeInterviews} reviews /></Panel>
+          <Panel title="Needs debrief"><InterviewList model={model} reviews empty="No interviews awaiting a debrief."
+            interviews={previousInterviews.filter((item) => !item.debrief && item.status !== 'canceled')} /></Panel>
+          <Panel title="Reviewed"><InterviewList model={model} reviews empty="No debriefs written yet."
+            interviews={previousInterviews.filter((item) => item.debrief)} /></Panel>
+          {previousInterviews.some((item) => item.status === 'canceled') && (
+            <Panel title="Canceled"><InterviewList model={model} interviews={previousInterviews.filter((item) => item.status === 'canceled')} /></Panel>
+          )}
         </div>
       )}
       {view === 'applications' && (
@@ -421,7 +444,9 @@ export function OpportunityDetail({ opportunity, model, onStage, onApplication }
   )
 }
 
-export function InterviewDetail({ interview, model }: { interview: Interview; model: Model }) {
+export function InterviewDetail({ interview, model, onSave }: {
+  interview: Interview; model: Model; onSave: SaveInterviewReview
+}) {
   const application = model.index.applications.get(interview.applicationId)!
   const opportunity = model.index.opportunities.get(application.opportunityId)!
   const company = model.index.companies.get(opportunity.companyId)!
@@ -429,15 +454,18 @@ export function InterviewDetail({ interview, model }: { interview: Interview; mo
     <>
       <BackLink href="#pipeline/interviews">Interviews</BackLink>
       <PageHeading title={interview.title}>{company.name}</PageHeading>
-      <Panel title="Interview details">
-        <dl className="facts">
-          <div><dt><Clock3 size={16} /> When</dt><dd>{formatDay(interview.date, { weekday: 'long', month: 'long', day: 'numeric' })} · {interview.time}</dd></div>
-          <div><dt><BriefcaseBusiness size={16} /> Opportunity</dt><dd><a href={opportunityUrl(opportunity.id)}>{opportunity.title}</a></dd></div>
-          {interview.gateId && <div><dt>Interview gate</dt><dd>{model.context.interviewGates.find((gate) => gate.id === interview.gateId)?.label}</dd></div>}
-          <div><dt>Progress</dt><dd><a href={'#pipeline/application/' + application.id}>Open application record</a></dd></div>
-        </dl>
-        <p className="panel-copy">{interview.summary}</p>
-      </Panel>
+      <div className="stack interview-detail">
+        <div className="stack"><InterviewReviewPanel item={interview} model={model} onSave={onSave} /></div>
+        <Panel title="Interview details">
+          <dl className="facts">
+            <div><dt><Clock3 size={16} /> When</dt><dd>{formatDay(interview.date, { weekday: 'long', month: 'long', day: 'numeric' })} · {interview.time}</dd></div>
+            <div><dt><BriefcaseBusiness size={16} /> Opportunity</dt><dd><a href={opportunityUrl(opportunity.id)}>{opportunity.title}</a></dd></div>
+            {interview.gateId && <div><dt>Interview gate</dt><dd>{model.context.interviewGates.find((gate) => gate.id === interview.gateId)?.label}</dd></div>}
+            <div><dt>Progress</dt><dd><a href={'#pipeline/application/' + application.id}>Open application record</a></dd></div>
+          </dl>
+          <p className="panel-copy">{interview.summary}</p>
+        </Panel>
+      </div>
     </>
   )
 }
@@ -448,40 +476,33 @@ export function Companies({ model }: { model: Model }) {
   return (
     <>
       <PageHeading title="Companies" action={<SearchField label="Search companies" value={search} onChange={setSearch} />}>
-        Explore teams, the people you know there, and related roles.
+        Compare the companies you’re considering.
       </PageHeading>
-      <Panel title="Company directory" action={<span className="count-label" role="status">{shown.length} shown</span>}>
-        {shown.length === 0 && <Empty>No companies match this view.</Empty>}
-        <ul className="row-list">
-          {shown.map((company) => (
-            <li key={company.id}>
-              <a href={companyUrl(company.id)} className="record-row company-row">
-                <CompanyMark />
-                <span className="row-text"><strong>{company.name}</strong><span>{company.industry}</span></span>
-                <span className="row-source">{company.summary}</span>
-                <ChevronRight size={16} className="row-arrow" aria-hidden="true" />
-              </a>
-            </li>
-          ))}
-        </ul>
+      <Panel title="Company comparison" action={<span className="count-label" role="status">{shown.length} shown</span>}>
+        <CompanyComparison companies={shown} context={model.context} />
       </Panel>
     </>
   )
 }
 
-export function CompanyDetail({ company, model }: { company: Records['companies'][number]; model: Model }) {
+export function CompanyDetail({ company, model, onSave }: {
+  company: Records['companies'][number]; model: Model; onSave: SaveCompanyAssessment
+}) {
   const criteria = model.context.evaluationCriteria
   return (
     <>
       <BackLink href="#companies">Companies</BackLink>
       <PageHeading title={company.name}>{company.industry}</PageHeading>
-      <div className="detail-grid">
-        <Panel title="About the team">
-          <p className="panel-copy">{company.summary}</p>
-          {criteria.length > 0 && <dl className="facts"><div><dt><CircleCheck size={16} /> What to look for</dt><dd>{criteria.join(' · ')}</dd></div></dl>}
-        </Panel>
-        <Panel title="People at this company"><PeopleList people={model.records.people.filter((item) => item.companyId === company.id)} model={model} /></Panel>
-        <Panel title="Opportunities"><OpportunityList opportunities={model.records.opportunities.filter((item) => item.companyId === company.id)} model={model} /></Panel>
+      <div className="detail-grid company-detail">
+        <CompanyFit company={company} context={model.context} date={model.date} onSave={onSave} />
+        <div className="stack">
+          <Panel title="About the team">
+            <p className="panel-copy">{company.summary}</p>
+            {criteria.length > 0 && <dl className="facts"><div><dt>Profile notes</dt><dd>{criteria.join(' · ')}</dd></div></dl>}
+          </Panel>
+          <Panel title="People at this company"><PeopleList people={model.records.people.filter((item) => item.companyId === company.id)} model={model} /></Panel>
+          <Panel title="Opportunities"><OpportunityList opportunities={model.records.opportunities.filter((item) => item.companyId === company.id)} model={model} /></Panel>
+        </div>
       </div>
     </>
   )

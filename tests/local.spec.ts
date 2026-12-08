@@ -12,19 +12,22 @@ test('loads a Customer Success workspace from outside the repository', async ({ 
   const origin = 'http://127.0.0.1:4184'
   const contextPath = join(workspace, 'context.json')
   const recordsPath = join(workspace, 'records.json')
-  await writeFile(contextPath, JSON.stringify({
-    ...context,
+  const { companyRubric, ...legacyContext } = context
+  const localContext = {
+    ...legacyContext,
     profileName: 'Emery Spencer',
     discipline: 'Customer Success',
     targetRoles: ['Customer Success Lead'],
     evaluationCriteria: ['Renewal ownership', 'Portfolio size'],
     stages: context.stages.map((item) => item.id === 'interview' ? { ...item, label: 'Panel conversation and stakeholder interview' } : item),
-  }))
+  }
+  await writeFile(contextPath, JSON.stringify(localContext))
+  const { marketPulse, ...legacyRecords } = records
   const replacement = {
-    ...records,
+    ...legacyRecords,
     opportunities: records.opportunities.map((item) => item.id === 'staff-fieldline'
       ? { ...item, title: 'Customer Success Lead' }
-      : item),
+      : item.id === 'staff-patch' ? { ...item, deadline: '2020-01-01' } : item),
   }
   await writeFile(recordsPath, JSON.stringify(replacement))
   const server = spawn(process.execPath, ['scripts/dev-local.mjs', '--workspace', workspace, '--port', '4184'], {
@@ -39,13 +42,31 @@ test('loads a Customer Success workspace from outside the repository', async ({ 
       if (server.exitCode !== null) throw new Error(log || 'Workspace server stopped early.')
       return fetch(origin).then((result) => result.ok, () => false)
     }).toBe(true)
+    await page.clock.setFixedTime(new Date('2026-12-08T20:00:00Z'))
     await page.goto(origin)
     await expect(page.getByText('Local workspace', { exact: true })).toBeVisible()
     await expect(page.getByText('Emery Spencer · Customer Success', { exact: true })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Upcoming interviews' }).getByText('Application deadlines')).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Market pulse' })).toContainText('No market observations')
     await expect(page.getByRole('link', { name: /Customer Success Lead.*Panel conversation/ })).toBeVisible()
     await page.goto(origin + '/#companies/company/fieldline')
     await expect(page.getByText('Renewal ownership · Portfolio size')).toBeVisible()
     await expect(page.getByRole('link', { name: /Customer Success Lead/ })).toBeVisible()
+    await writeFile(contextPath, JSON.stringify({
+      ...localContext,
+      companyRubric: [{ ...companyRubric[0], label: 'Working hours' }, ...companyRubric.slice(1)],
+    }))
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Working hours' })).toBeVisible()
+    await expect(page.getByText(/core collaboration hours/)).toBeVisible()
+
+    await writeFile(recordsPath, JSON.stringify({
+      ...replacement,
+      marketPulse: { ...marketPulse, observations: marketPulse.observations.filter((_, index) => index !== 1) },
+    }))
+    await page.goto(origin + '/#home')
+    await page.reload()
+    await expect(page.getByRole('region', { name: 'Market pulse' })).toContainText('two consecutive complete months')
 
     await page.setViewportSize({ width: 320, height: 800 })
     await page.goto(origin + '/#pipeline/opportunity/staff-fieldline')
@@ -56,7 +77,7 @@ test('loads a Customer Success workspace from outside the repository', async ({ 
     await page.reload()
     await expect(page.getByRole('alert')).toContainText('opportunities.staff-fieldline.contactId references an unknown ID: "rowan"')
     await page.goto('./')
-    await expect(page.getByText('Fictional demo')).toBeVisible()
+    await expect(page.getByText('Fictional demo', { exact: true })).toBeVisible()
     await expect(page.getByRole('link', { name: /Staff Product Designer.*Fieldline Studio/ })).toBeVisible()
   } finally {
     server.kill()

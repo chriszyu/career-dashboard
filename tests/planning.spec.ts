@@ -61,7 +61,8 @@ test('funnel geometry and application records respond to recorded progress', asy
   await expect(fieldline).not.toContainText('Unrecorded')
 
   await page.getByRole('link', { name: 'Interviews', exact: true }).click()
-  await expect(page.getByRole('region', { name: 'Application funnel' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Upcoming', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Application funnel' })).toHaveCount(0)
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([])
 })
 

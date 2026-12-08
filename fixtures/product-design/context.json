@@ -6,10 +6,10 @@
     "Staff Product Designer",
     "Design Lead"
   ],
-  "evaluationCriteria": [
-    "Scope",
-    "Team",
-    "Flexibility"
+  "companyRubric": [
+    {"id": "family", "label": "Family & flexibility", "description": "Schedule, location, travel, and flexibility for commitments outside work."},
+    {"id": "compensation", "label": "Compensation", "description": "Base pay, equity, benefits, and how the package fits your needs."},
+    {"id": "career", "label": "Career", "description": "Role scope, growth, mentorship, and influence on decisions."}
   ],
   "stages": [
     {

@@ -4,6 +4,8 @@ import { PageHeading, ResetDialog } from './controls'
 import { applicationSchema, applyEdits, emptyEdits, formatDay, indexRecords, today } from './data'
 import type { Application, Records, Workspace } from './data'
 import { ApplicationDetail } from './applications'
+import type { SaveInterviewReview } from './Interviews'
+import type { SaveCompanyAssessment } from './CompanyFit'
 import { useWorkspaceEdits } from './storage'
 import { Companies, CompanyDetail, Home, InterviewDetail, Network, OpportunityDetail, PersonDetail, Pipeline } from './views'
 import type { Model, PipelineView } from './views'
@@ -112,6 +114,38 @@ export function App({ workspace, workspaceId }: { workspace: Workspace; workspac
     })
   }
 
+  const saveInterviewReview: SaveInterviewReview = (item, review, onSaved) => {
+    commit((previous) => {
+      const current = applyEdits(workspace, previous, demo).interviews.find((entry) => entry.id === item.id)
+      if (!current || current.status !== item.status || JSON.stringify(current.debrief) !== JSON.stringify(item.debrief)) {
+        announce('This interview changed in another tab. Reopen it to make your edits.')
+        return previous
+      }
+      announce(review.debrief ? 'Debrief saved.' : 'Interview status updated.')
+      onSaved?.()
+      return { ...previous, interviewReviews: { ...previous.interviewReviews, [item.id]: review } }
+    })
+  }
+
+  const saveCompanyAssessment: SaveCompanyAssessment = (company, dimensionId, assessment, onSaved) => {
+    commit((previous) => {
+      const current = applyEdits(workspace, previous, demo).companies.find((entry) => entry.id === company.id)
+      if (!current || JSON.stringify(current.assessments?.[dimensionId]) !== JSON.stringify(company.assessments?.[dimensionId])) {
+        announce('This assessment changed in another tab. Reopen it to make your edits.')
+        return previous
+      }
+      announce('Assessment saved.')
+      onSaved()
+      return {
+        ...previous,
+        companyAssessments: {
+          ...previous.companyAssessments,
+          [company.id]: { ...previous.companyAssessments[company.id], [dimensionId]: assessment },
+        },
+      }
+    })
+  }
+
   function closeReset() {
     setResetOpen(false)
     requestAnimationFrame(() => resetButton.current?.focus())
@@ -140,7 +174,7 @@ export function App({ workspace, workspaceId }: { workspace: Workspace; workspac
     if (area === 'companies') {
       if (kind === undefined) return <Companies model={model} />
       const company = kind === 'company' && id !== undefined ? model.index.companies.get(id) : undefined
-      if (company) return <CompanyDetail company={company} model={model} />
+      if (company) return <CompanyDetail company={company} model={model} onSave={saveCompanyAssessment} />
     }
     if (area === 'pipeline') {
       if (id === undefined && (kind === undefined || kind === 'interviews' || kind === 'applications')) {
@@ -156,7 +190,7 @@ export function App({ workspace, workspaceId }: { workspace: Workspace; workspac
       }
       if (kind === 'interview' && id !== undefined) {
         const interview = records.interviews.find((item) => item.id === id)
-        if (interview) return <InterviewDetail interview={interview} model={model} />
+        if (interview) return <InterviewDetail interview={interview} model={model} onSave={saveInterviewReview} />
       }
     }
     return missing()

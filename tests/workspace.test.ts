@@ -4,6 +4,7 @@ import records from '../fixtures/product-design/records.json'
 import { addMonths, applicationOpen, availableDeadlines, reapplyTiming } from '../src/career'
 import { buildFunnel, compareSources, layoutFunnel } from '../src/funnel-model'
 import { plannerWindow } from '../src/Planner'
+import { marketComparison } from '../src/MarketPulse'
 import { anchorRecords, applyEdits, editsSchema, emptyEdits, parseWorkspace } from '../src/data'
 
 describe('workspace data', () => {
@@ -174,4 +175,50 @@ it('gives every application one source and compares rates with the same mileston
   expect(funnel.flows.filter((flow) => flow.to === 'applied').flatMap((flow) => flow.applicationIds)).toHaveLength(workspace.records.applications.length)
   const later = compareSources(funnel, 'portfolio').find((item) => item.node.source === 'referral')
   expect(later?.reached).toBe(3)
+})
+
+it('validates exactly three distinct company dimensions and preserves evidence across a rename', () => {
+  expect(() => parseWorkspace({ ...context, companyRubric: context.companyRubric.slice(1) }, records)).toThrow('companyRubric')
+  expect(() => parseWorkspace({ ...context, companyRubric: Array(3).fill(context.companyRubric[0]) }, records)).toThrow('duplicate IDs')
+  const renamed = parseWorkspace({
+    ...context, companyRubric: [{ ...context.companyRubric[0], label: 'Working hours' }, ...context.companyRubric.slice(1)],
+  }, records)
+  const assessment = { level: 'concern' as const, reason: 'Confirm evening coverage.', reviewedOn: '2026-05-14' }
+  const updated = applyEdits(renamed, {
+    ...emptyEdits(), companyAssessments: { fieldline: { family: assessment } },
+  }, false)
+  expect(renamed.context.companyRubric?.[0].label).toBe('Working hours')
+  expect(updated.companies[0].assessments?.family).toEqual(assessment)
+  expect(updated.companies[0].assessments?.compensation).toEqual(renamed.records.companies[0].assessments?.compensation)
+})
+
+it('accepts legacy edits and keeps debrief persistence independent of gate history', () => {
+  const { interviewReviews, companyAssessments, ...legacy } = emptyEdits()
+  const edits = editsSchema.parse(legacy)
+  expect(edits.interviewReviews).toEqual(interviewReviews)
+  expect(edits.companyAssessments).toEqual(companyAssessments)
+  const workspace = parseWorkspace(context, records)
+  const debrief = { ratings: { 'answer-fit': 2 }, observedMoment: 'I needed a prompt.', practiceAction: 'Practice a shorter opening.' }
+  const updated = applyEdits(workspace, editsSchema.parse({
+    ...edits, interviewReviews: { 'screen-orbit': { status: 'held', debrief } },
+  }), false)
+  expect(updated.interviews.find((item) => item.id === 'screen-orbit')?.debrief).toEqual(debrief)
+  expect(updated.applications).toEqual(workspace.records.applications)
+  const canceled = applyEdits(workspace, editsSchema.parse({
+    ...edits, interviewReviews: { 'manager-fieldline': { status: 'canceled' } },
+  }), false).interviews.find((item) => item.id === 'manager-fieldline')!
+  expect(canceled.status).toBe('canceled')
+  expect(canceled.debrief).toBeUndefined()
+  expect(editsSchema.safeParse({ ...edits, interviewReviews: { 'screen-orbit': { debrief } } }).success).toBe(false)
+})
+
+it('compares only consecutive complete market observations available on the given date', () => {
+  const workspace = parseWorkspace(context, records)
+  const series = workspace.records.marketPulse!
+  expect(marketComparison(series, '2026-12-08').change).toContain('8.5%')
+  const { observations } = series
+  expect(marketComparison({ ...series, observations: [observations[0], observations[2]] }, '2026-12-08').change).toBeUndefined()
+  expect(marketComparison({ ...series, observations: [...observations.slice(0, 2), { ...observations[2], coverage: 'partial' }] }, '2026-12-08').change).toBeUndefined()
+  expect(marketComparison(series, '2026-09-30').observations).toHaveLength(0)
+  expect(() => parseWorkspace(context, { ...records, marketPulse: { ...series, observations: [...observations, observations[0]] } })).toThrow('duplicate IDs')
 })

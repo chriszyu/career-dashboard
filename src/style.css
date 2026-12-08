@@ -495,3 +495,76 @@ select, .editor input, .editor textarea {
 .source-rate { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
 .source-rate > span { color: var(--muted); font-size: 11px; white-space: nowrap; }
 .source-note { padding: 8px 15px 12px; color: var(--muted); font-size: 12px; }
+
+.interview-detail { grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr); align-items: start; }
+.review-row-note { overflow-wrap: anywhere; }
+.row-text .review-row-note { color: var(--accent-strong); }
+.assessment-body { display: grid; gap: 10px; padding: 16px 19px; overflow-wrap: anywhere; }
+.assessment-body h3 { margin: 0; font-size: 14px; font-weight: 720; }
+.assessment-body > .button, .company-dimensions .button { justify-self: start; }
+.assessment-facts { display: grid; gap: 8px; margin: 0; }
+.assessment-facts > div { padding-bottom: 8px; border-bottom: 1px solid var(--soft-line); }
+.assessment-facts dt { font-weight: 650; }
+.assessment-facts dd { margin: 0; color: var(--muted); }
+.practice-note { padding: 13px 14px; background: var(--accent-soft); border-radius: 8px; }
+.assessment-body .practice-note h3 { margin-bottom: 4px; }
+.assessment-form { display: grid; gap: 12px; min-width: 0; }
+.assessment-form label { display: grid; gap: 5px; min-width: 0; font-size: 13px; font-weight: 640; }
+.assessment-form :is(input, textarea, select) {
+  width: 100%; min-width: 0; max-width: 100%; min-height: 40px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--paper); color: var(--ink); padding: 8px 10px;
+}
+.assessment-form select { padding-inline-end: 36px; }
+.assessment-form textarea { resize: vertical; }
+.supporting-notes > summary { padding-block: 7px; cursor: pointer; }
+.supporting-notes > div { margin-top: 7px; }
+.assessment-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.assessment-body .button:not(.primary), .interview-detail .panel-heading .button {
+  color: var(--accent-strong); background: var(--paper); border: 1px solid var(--line);
+}
+.assessment-body .button:not(.primary):hover, .interview-detail .panel-heading .button:hover { background: var(--accent-soft); }
+.assessment-body .button:disabled { opacity: .65; cursor: default; }
+.assessment-note { white-space: pre-wrap; }
+.assessment-error { color: #8f324d; }
+
+.company-comparison { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.company-comparison :is(th, td) { padding: 12px 16px; text-align: start; overflow-wrap: anywhere; }
+.company-comparison thead { background: #fbf9fd; color: var(--muted); font-size: 12px; }
+.company-comparison thead th:first-child { width: 34%; }
+.company-comparison tbody tr { border-top: 1px solid var(--soft-line); }
+.company-comparison tbody th a { color: var(--ink); text-decoration: underline; text-decoration-color: #c9b7db; text-underline-offset: 3px; }
+.company-comparison tbody th a:hover { color: var(--accent-strong); }
+.industry-label { display: block; color: var(--muted); font-size: 12px; font-weight: 400; margin-top: 2px; }
+.mobile-dimension { display: none; }
+.fit-status {
+  display: inline-block; max-width: 100%; padding: 3px 8px; border-radius: 6px;
+  font-size: 12px; font-weight: 660; line-height: 1.4;
+}
+.fit-supported { color: #235947; background: #e8f3eb; }
+.fit-partial { color: #533985; background: #f0eafd; }
+.fit-concern { color: #774b13; background: #faefda; }
+.fit-blocked { color: #872e4a; background: #fbeaf0; }
+.fit-unknown { color: #595264; background: #f1eef4; }
+.company-dimensions { list-style: none; margin: 0; padding: 0; }
+.company-dimensions > li + li { border-top: 1px solid var(--soft-line); }
+.dimension-heading, .market-heading { display: flex; justify-content: space-between; align-items: start; gap: 8px; flex-wrap: wrap; }
+.market-heading p { color: var(--muted); }
+.market-observations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 0; }
+.market-observations > div { padding: 8px 10px; background: #fbf9fd; border: 1px solid var(--soft-line); border-radius: 8px; }
+.market-observations dt { color: var(--muted); font-size: 12px; }
+.market-observations dd { display: grid; gap: 3px; margin: 0; }
+.market-observations strong { font-size: 21px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.market-observations dd span { color: var(--muted); font-size: 11px; }
+.market-outlook { display: grid; gap: 5px; }
+
+@media (max-width: 760px) {
+  .interview-detail { grid-template-columns: minmax(0, 1fr); }
+  .company-comparison { display: block; position: relative; }
+  .company-comparison thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .company-comparison tbody { display: block; }
+  .company-comparison tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 10px 12px 13px; gap: 8px; }
+  .company-comparison tbody th { grid-column: 1 / -1; }
+  .company-comparison tbody :is(th, td) { padding: 0; }
+  .mobile-dimension { display: block; color: var(--muted); font-size: 11px; margin-bottom: 3px; }
+  .assessment-body { padding-inline: 12px; }
+}

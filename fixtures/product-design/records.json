@@ -1,13 +1,13 @@
 {
   "anchorDate": "2026-05-14",
   "companies": [
-    {"id": "fieldline", "name": "Fieldline Studio", "industry": "Design tools", "summary": "Building a collaborative workspace for small design teams."},
-    {"id": "orbit", "name": "Orbit Grove", "industry": "Climate software", "summary": "Making energy data easier to understand and act on."},
+    {"id": "fieldline", "name": "Fieldline Studio", "industry": "Design tools", "summary": "Building a collaborative workspace for small design teams.", "assessments": {"family": {"level": "supported", "reason": "The team confirmed remote work and core collaboration hours of 10 AM to 2 PM Pacific.", "reviewedOn": "2026-04-29", "source": "Fictional conversation with Rowan"}, "compensation": {"level": "partial", "reason": "The posted base range meets the target. Equity and benefits still need confirmation.", "reviewedOn": "2026-05-06", "source": "Fictional recruiter screen"}, "career": {"level": "supported", "reason": "The Staff role owns collaboration workflows and works with research on quarterly priorities.", "reviewedOn": "2026-05-11", "source": "Fictional hiring manager conversation"}}},
+    {"id": "orbit", "name": "Orbit Grove", "industry": "Climate software", "summary": "Making energy data easier to understand and act on.", "assessments": {"family": {"level": "concern", "reason": "Quarterly travel is expected. The team has yet to confirm how long those visits run.", "reviewedOn": "2026-05-09", "source": "Fictional recruiter conversation"}, "career": {"level": "partial", "reason": "The role leads a small team. The split between hands-on design and management is still open.", "reviewedOn": "2026-05-09", "source": "Fictional role brief"}}},
     {"id": "soft-current", "name": "Soft Current", "industry": "Consumer finance", "summary": "Helping freelancers plan around uneven income."},
-    {"id": "patchlane", "name": "Patchlane", "industry": "Developer tools", "summary": "Simplifying how engineering teams review changes."},
+    {"id": "patchlane", "name": "Patchlane", "industry": "Developer tools", "summary": "Simplifying how engineering teams review changes.", "assessments": {"family": {"level": "supported", "reason": "The team works remotely with one optional planning meetup a year.", "reviewedOn": "2026-05-08", "source": "Fictional conversation with Avery"}, "career": {"level": "concern", "reason": "The roadmap is funded for one release. Scope after launch is still uncertain.", "reviewedOn": "2026-05-08", "source": "Fictional conversation with Avery"}}},
     {"id": "harbor", "name": "Harbor Theory", "industry": "Healthcare", "summary": "Building tools for independent care practices.", "reapplyPolicy": {"scope": "same-role", "waitMonths": 6, "source": "Fictional hiring team notice for the same role"}},
     {"id": "kinship", "name": "Kinship Meter", "industry": "Education", "summary": "Helping educators track learning outside the classroom."},
-    {"id": "paper", "name": "Paper Current", "industry": "Publishing", "summary": "Supporting small publishers with subscription and editorial tools."},
+    {"id": "paper", "name": "Paper Current", "industry": "Publishing", "summary": "Supporting small publishers with subscription and editorial tools.", "assessments": {"family": {"level": "blocked", "reason": "The role requires five days onsite, which conflicts with the candidate’s location requirements.", "reviewedOn": "2026-03-09", "source": "Fictional hiring team email"}, "career": {"level": "supported", "reason": "The design lead would own subscriber onboarding and set research priorities with the founder.", "reviewedOn": "2026-03-11", "source": "Fictional introductory conversation"}}},
     {"id": "openframe", "name": "Openframe Works", "industry": "Creative tools", "summary": "An independent studio designing tools for working artists."}
   ],
   "people": [
@@ -67,7 +67,9 @@
   "interviews": [
     {"id": "portfolio-fieldline", "applicationId": "app-fieldline", "title": "Portfolio review", "date": "2026-05-15", "time": "10:00 AM", "summary": "Walk through one case study with Devon and two design team members.", "gateId": "portfolio"},
     {"id": "manager-orbit", "applicationId": "app-orbit", "title": "Hiring manager chat", "date": "2026-05-19", "time": "1:30 PM", "summary": "Discuss team scope, hiring plans, and the first six months with Iman.", "gateId": "manager"},
-    {"id": "screen-fieldline", "applicationId": "app-fieldline", "title": "Recruiter screen", "date": "2026-05-06", "time": "11:00 AM", "summary": "Devon shared the team structure and explained the next step.", "gateId": "recruiter"}
+    {"id": "screen-fieldline", "applicationId": "app-fieldline", "title": "Recruiter screen", "date": "2026-05-06", "time": "11:00 AM", "summary": "Devon shared the team structure and explained the next step.", "gateId": "recruiter", "status": "held"},
+    {"id": "manager-fieldline", "applicationId": "app-fieldline", "gateId": "manager", "title": "Hiring manager interview", "date": "2026-05-11", "time": "2:00 PM", "summary": "Discussed collaboration workflows and how the team makes design decisions.", "status": "held", "debrief": {"ratings": {"answer-fit": 3, "ownership": 2, "follow-up": 1}, "observedMoment": "When asked why we delayed the shared workspace launch, I described the team’s concerns before explaining the decision I made.", "practiceAction": "Lead with the decision to narrow the launch, then explain the one signal that changed my mind.", "feedback": {"source": "Fictional hiring manager follow-up", "note": "The collaboration example was relevant. I wanted more detail on the outcome after launch."}}},
+    {"id": "screen-orbit", "applicationId": "app-orbit", "gateId": "recruiter", "title": "Initial recruiter conversation", "date": "2026-05-09", "time": "3:00 PM", "summary": "Discuss the Design Lead scope and hiring timeline."}
   ],
   "interactions": [
     {"id": "mina-feedback", "personId": "mina", "date": "2026-05-11", "note": "Mina suggested showing the options I discarded during the rollout. I said I’d share a revision later this week."},
@@ -83,6 +85,22 @@
     {"id": "tess-research", "personId": "tess", "title": "Send the accessibility research", "dueOn": "2026-05-18", "completed": false},
     {"id": "avery-critique", "personId": "avery", "title": "Share the critique exercise", "dueOn": "2026-05-21", "completed": false}
   ],
+  "marketPulse": {
+    "metric": "New design postings",
+    "scope": "Senior and staff product design roles · US remote",
+    "source": "Fictional demo · sample job-board counts",
+    "observations": [
+      {"month": "2026-09", "observedOn": "2026-10-02", "value": 52, "coverage": "complete"},
+      {"month": "2026-10", "observedOn": "2026-11-02", "value": 59, "coverage": "complete"},
+      {"month": "2026-11", "observedOn": "2026-12-02", "value": 64, "coverage": "complete"}
+    ],
+    "outlook": {
+      "summary": "Keep two outreach blocks a week and revisit the target list after the next complete month.",
+      "basis": "The fictional sample grew for two months. One job board gives limited visibility into the wider market.",
+      "asOf": "2026-12-02",
+      "through": "2027-01-31"
+    }
+  },
   "planWindows": [
     {"id": "portfolio-practice", "title": "Rehearse the portfolio walkthrough", "kind": "preparation", "startsOn": "2026-06-04", "endsOn": "2026-06-11", "reason": "Set aside a week to rehearse with a former teammate and refine how you explain trade-offs before booking more portfolio rounds."},
     {"id": "team-check-ins", "title": "Reconnect with design peers", "kind": "outreach", "startsOn": "2026-07-13", "endsOn": "2026-07-20", "reason": "Give recent conversations some space, then share a relevant update even where no role is open."},

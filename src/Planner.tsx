@@ -3,7 +3,7 @@ import type { KeyboardEvent } from 'react'
 import { CalendarDays } from 'lucide-react'
 import { Empty, MoreLink, Panel } from './controls'
 import { addMonths, availableDeadlines, reapplyTiming } from './career'
-import { formatDay, shiftDay } from './data'
+import { formatDay, shiftDay, upcomingInterview } from './data'
 import type { Model } from './views'
 
 type PlanEvent = {
@@ -38,7 +38,7 @@ function eventsFor(model: Model): PlanEvent[] {
       start: item.dueOn, end: item.dueOn, reason: 'You set a follow-up with ' + index.people.get(item.personId)!.name + '.',
       link: '#network/person/' + item.personId,
     })),
-    ...records.interviews.map((item) => ({
+    ...records.interviews.filter((item) => upcomingInterview(item, date)).map((item) => ({
       id: 'interview-' + item.id, title: item.title, kind: 'Scheduled interview',
       start: item.date, end: item.date, reason: item.summary, link: '#pipeline/interview/' + item.id,
     })),
