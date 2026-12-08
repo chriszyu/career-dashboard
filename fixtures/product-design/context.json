@@ -1,13 +1,68 @@
 {
   "discipline": "Product Design",
   "profileName": "Jules Moreno",
-  "targetRoles": ["Senior Product Designer", "Staff Product Designer", "Design Lead"],
-  "evaluationCriteria": ["Scope", "Team", "Flexibility"],
+  "targetRoles": [
+    "Senior Product Designer",
+    "Staff Product Designer",
+    "Design Lead"
+  ],
+  "evaluationCriteria": [
+    "Scope",
+    "Team",
+    "Flexibility"
+  ],
   "stages": [
-    { "id": "lead", "label": "Lead", "group": "lead" },
-    { "id": "applied", "label": "Applied", "group": "active" },
-    { "id": "interview", "label": "Interviewing", "group": "active" },
-    { "id": "offer", "label": "Offer", "group": "active" },
-    { "id": "closed", "label": "Closed", "group": "closed" }
+    {
+      "id": "lead",
+      "label": "Lead",
+      "group": "lead"
+    },
+    {
+      "id": "applied",
+      "label": "Applied",
+      "group": "active"
+    },
+    {
+      "id": "interview",
+      "label": "Interviewing",
+      "group": "active"
+    },
+    {
+      "id": "offer",
+      "label": "Offer",
+      "group": "active"
+    },
+    {
+      "id": "closed",
+      "label": "Closed",
+      "group": "closed"
+    }
+  ],
+  "interviewGates": [
+    {
+      "id": "review",
+      "label": "Application review",
+      "focus": "Check the role requirements and make the relevant evidence easy to find in your résumé."
+    },
+    {
+      "id": "recruiter",
+      "label": "Recruiter screen",
+      "focus": "Practice a concise career narrative and be ready to discuss scope, timing, and constraints."
+    },
+    {
+      "id": "manager",
+      "label": "Hiring manager",
+      "focus": "Prepare examples of ownership, team decisions, and the trade-offs behind your work."
+    },
+    {
+      "id": "portfolio",
+      "label": "Portfolio review",
+      "focus": "Rehearse one case for the time limit. Explain the alternatives you considered and the outcome you measured."
+    },
+    {
+      "id": "final",
+      "label": "Final round",
+      "focus": "Use concrete examples to address remaining concerns, working style, and how you would ramp up."
+    }
   ]
 }

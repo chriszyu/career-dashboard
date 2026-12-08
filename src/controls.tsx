@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, Check, Circle, X } from 'lucide-react'
+import type { ComponentPropsWithoutRef, FormEvent, ReactNode } from 'react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Circle, X } from 'lucide-react'
 
 export function PageHeading({ title, children, action }: {
   title: string
@@ -173,5 +173,15 @@ export function ResetDialog({ onClose, onReset }: { onClose: () => void; onReset
         <button className="button primary" type="button" onClick={onReset}>Reset demo</button>
       </footer>
     </dialog>
+  )
+}
+
+
+export function SelectControl(props: ComponentPropsWithoutRef<'select'>) {
+  return (
+    <span className="select-control">
+      <select {...props} />
+      <ChevronDown size={15} aria-hidden="true" />
+    </span>
   )
 }

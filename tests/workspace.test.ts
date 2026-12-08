@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import context from '../fixtures/product-design/context.json'
 import records from '../fixtures/product-design/records.json'
+import { addMonths, applicationOpen, availableDeadlines, reapplyTiming } from '../src/career'
+import { buildFunnel, layoutFunnel } from '../src/funnel-model'
+import { plannerWindow } from '../src/Planner'
 import { anchorRecords, applyEdits, editsSchema, emptyEdits, parseWorkspace } from '../src/data'
 
 describe('workspace data', () => {
@@ -65,4 +68,91 @@ describe('workspace data', () => {
     expect(merged.followUps).toHaveLength(workspace.records.followUps.length)
     expect(merged.followUps[0].completed).toBe(true)
   })
+})
+
+
+describe('career planning and application evidence', () => {
+  const workspace = parseWorkspace(context, records)
+  const isClosed = (item: typeof workspace.records.opportunities[number]) => workspace.stages.get(item.stageId)?.group === 'closed'
+
+  it('takes the next six full months and clamps month-end dates', () => {
+    expect(plannerWindow('2026-12-31')).toMatchObject({ first: '2027-01-01', last: '2027-06-30' })
+    expect(addMonths('2027-08-31', 6)).toBe('2028-02-29')
+    expect(addMonths('2028-08-31', 6)).toBe('2029-02-28')
+  })
+
+  it('uses the rejection date and exact scope for a recorded wait', () => {
+    const reopened = workspace.records.opportunities.find((item) => item.id === 'staff-harbor-reopened')!
+    const timing = reapplyTiming(workspace.records, reopened, '2026-05-14', isClosed)
+    expect(timing.latest?.id).toBe('app-harbor')
+    expect(timing.reviewOn).toBe('2026-10-06')
+    expect(reapplyTiming(workspace.records, reopened, '2026-10-06', isClosed).label).toBe('Wait ended · verify opening')
+    const other = { ...reopened, id: 'unrelated', roleKey: 'another-role' }
+    expect(reapplyTiming(workspace.records, other, '2026-05-14', isClosed).reviewOn).toBeUndefined()
+
+    const latest = {
+      id: 'recent', opportunityId: reopened.id, appliedOn: '2026-10-10', outcome: 'In progress', gateHistory: [],
+    }
+    const next = { ...workspace.records, applications: [...workspace.records.applications, latest] }
+    expect(reapplyTiming(next, reopened, '2026-10-30', isClosed).label).toBe('Application already in progress')
+  })
+
+  it('keeps booked and unobserved gates outside the flow and aligns actual stage bars', () => {
+    const graph = buildFunnel(workspace.records.applications, workspace.context.interviewGates, () => false)
+    expect(graph.unknownRejectionGate).toBe(1)
+    expect(graph.nodes.find((item) => item.id === 'gate:portfolio')?.applicationIds).not.toContain('app-fieldline')
+    expect(graph.flows.find((item) => item.from === 'applied' && item.to === 'outcome:rejected')?.applicationIds).toEqual(['app-design-kinship'])
+    const layout = layoutFunnel(graph, workspace.records.applications.length)
+    expect(new Set(layout.nodes.filter((item) => !item.outcome).map((item) => item.y)).size).toBe(1)
+    const lead = layout.ribbons.find((item) => item.from.id === 'applied' && item.to.id === 'gate:review')!
+    expect(lead.sourceY).toBe(lead.targetY)
+    const bypass = layout.ribbons.find((item) => item.from.id === 'applied' && item.to.id === 'outcome:rejected')!
+    expect(bypass.lane).toBeGreaterThan(layout.nodes.find((item) => item.id === 'gate:review')!.y + layout.nodes.find((item) => item.id === 'gate:review')!.height)
+    const end = layout.nodes.filter((item) => item.outcome)
+    expect(end.slice(1).every((node, index) => node.y - end[index].y - end[index].height >= 19)).toBe(true)
+  })
+
+  it('rejects impossible dates and accepts existing storage without application edits', () => {
+    const application = { ...records.applications[0], decision: { kind: 'rejected', date: '2026-01-01' } }
+    expect(() => parseWorkspace(context, { ...records, applications: [application, ...records.applications.slice(1)] })).toThrow('decision date')
+    const { applications: omitted, ...legacy } = emptyEdits()
+    expect(omitted).toEqual([])
+    expect(editsSchema.parse(legacy).applications).toEqual([])
+  })
+})
+
+
+it('bases a company-wide wait on the latest rejection across overlapping attempts', () => {
+  const workspace = parseWorkspace(context, records)
+  const reopened = workspace.records.opportunities.find((item) => item.id === 'staff-harbor-reopened')!
+  const company = workspace.records.companies.find((item) => item.id === 'harbor')!
+  const scoped = {
+    ...workspace.records,
+    companies: workspace.records.companies.map((item) => (
+      item.id === company.id ? { ...company, reapplyPolicy: { ...company.reapplyPolicy!, scope: 'company' as const } } : item
+    )),
+    applications: workspace.records.applications.map((item) => (
+      item.id === 'app-senior-harbor' ? { ...item, decision: { kind: 'rejected' as const, date: '2026-05-02' } } : item
+    )),
+  }
+  const result = reapplyTiming(scoped, reopened, '2026-05-14', () => true)
+  expect(result.latest?.id).toBe('app-harbor')
+  expect(result.basis?.id).toBe('app-senior-harbor')
+  expect(result.reviewOn).toBe('2026-11-02')
+  const undated = { ...scoped, applications: scoped.applications.map((item) => (
+    item.id === 'app-senior-harbor' ? { ...item, decision: { kind: 'rejected' as const } } : item
+  )) }
+  expect(reapplyTiming(undated, reopened, '2026-05-14', () => true).reviewOn).toBeUndefined()
+})
+
+it('retains an active submitted application and excludes its deadline after gate customization', () => {
+  const workspace = parseWorkspace(context, records)
+  const item = {
+    id: 'new-attempt', opportunityId: 'staff-patch', appliedOn: '2026-05-14', outcome: 'In progress',
+    open: true, gateHistory: [{ gateId: 'removed', date: '2026-05-14' }],
+  }
+  const merged = applyEdits(workspace, { ...emptyEdits(), applications: [item] }, false)
+  expect(merged.applications).toContainEqual(item)
+  expect(applicationOpen(item, true)).toBe(true)
+  expect(availableDeadlines(merged, () => true).map((record) => record.id)).not.toContain('staff-patch')
 })

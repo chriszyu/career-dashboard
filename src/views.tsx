@@ -4,10 +4,15 @@ import {
   ClipboardList, Clock3, MessageCircle, Plus, Search, UsersRound,
 } from 'lucide-react'
 import {
-  Avatar, BackLink, CompleteButton, Empty, MoreLink, PageHeading, Panel, PersonEditor,
+  Avatar, BackLink, CompleteButton, Empty, MoreLink, PageHeading, Panel, PersonEditor, SelectControl,
 } from './controls'
+import { availableDeadlines } from './career'
+import { ApplicationList, ApplicationTiming, RecordApplication } from './applications'
+import { Funnel } from './Funnel'
+import { Planner } from './Planner'
+import type { FunnelSelection } from './funnel-model'
 import { formatDay, indexRecords, shiftDay, today } from './data'
-import type { Interview, Opportunity, Person, Records, Workspace } from './data'
+import type { Application, Interview, Opportunity, Person, Records, Workspace } from './data'
 
 export type Model = {
   context: Workspace['context']
@@ -179,10 +184,7 @@ export function Home({ model, onToggle }: { model: Model; onToggle: (item: Follo
   const open = records.opportunities.filter((item) => stages.get(item.stageId)!.group !== 'closed')
   const upcoming = records.interviews.filter((item) => item.date >= date)
     .sort((left, right) => left.date.localeCompare(right.date))
-  const deadlines = open
-    .filter((item): item is Opportunity & { deadline: string } => (
-      item.deadline !== undefined && stages.get(item.stageId)!.group === 'lead'
-    ))
+  const deadlines = availableDeadlines(records, (item) => stages.get(item.stageId)?.group === 'lead')
     .sort((left, right) => left.deadline.localeCompare(right.deadline))
   const summaries = [
     { label: 'People in your network', count: records.people.length, href: '#network', icon: UsersRound, tone: 'lilac' },
@@ -228,6 +230,7 @@ export function Home({ model, onToggle }: { model: Model; onToggle: (item: Follo
           <div className="panel-footer"><MoreLink href="#pipeline/interviews">View interviews</MoreLink></div>
         </Panel>
       </div>
+      <div className="overview-plan"><Planner model={model} /></div>
       <Panel title="Open opportunities" action={<MoreLink href="#pipeline">View pipeline</MoreLink>}>
         <OpportunityList opportunities={open.slice(0, 5)} model={model} />
       </Panel>
@@ -324,10 +327,12 @@ export type PipelineView = 'opportunities' | 'interviews' | 'applications'
 export function Pipeline({ model, view }: { model: Model; view: PipelineView }) {
   const [search, setSearch] = useState('')
   const [stage, setStage] = useState('')
+  const [selection, setSelection] = useState<FunnelSelection | null>(null)
   const { records, index } = model
   const shown = records.opportunities.filter((item) => (
     (stage === '' || item.stageId === stage) && matches(search, item.title, index.companies.get(item.companyId)?.name, item.source)
   ))
+  const selected = selection ? records.applications.filter((item) => selection.applicationIds.includes(item.id)) : records.applications
   const interviews = records.interviews.toSorted((left, right) => left.date.localeCompare(right.date))
   const tabs = [
     { title: 'Opportunities', id: 'opportunities', href: '#pipeline' },
@@ -344,10 +349,10 @@ export function Pipeline({ model, view }: { model: Model; view: PipelineView }) 
         <Panel title="Opportunities" action={
           <div className="array-controls">
             <SearchField label="Search opportunities" value={search} onChange={setSearch} />
-            <select aria-label="Filter by stage" value={stage} onChange={(event) => setStage(event.target.value)}>
+            <SelectControl aria-label="Filter by stage" value={stage} onChange={(event) => setStage(event.target.value)}>
               <option value="">All stages</option>
               {model.context.stages.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-            </select>
+            </SelectControl>
           </div>
         }>
           <OpportunityList model={model} opportunities={shown} />
@@ -356,42 +361,28 @@ export function Pipeline({ model, view }: { model: Model; view: PipelineView }) 
       {view === 'interviews' && (
         <div className="stack">
           <Panel title="Upcoming interviews"><InterviewList model={model} interviews={interviews.filter((item) => item.date >= model.date)} /></Panel>
+          <Funnel model={model} selection={selection} onSelect={setSelection} />
+          {selection && <Panel title="Applications in this path"><ApplicationList model={model} applications={selected} /></Panel>}
           <Panel title="Past interviews"><InterviewList model={model} interviews={interviews.filter((item) => item.date < model.date).reverse()} /></Panel>
         </div>
       )}
       {view === 'applications' && (
-        <Panel title="Application history">
-          {records.applications.length === 0 && <Empty>No applications on record.</Empty>}
-          <ul className="row-list">
-            {records.applications.toSorted((left, right) => right.appliedOn.localeCompare(left.appliedOn)).map((item) => {
-              const opportunity = index.opportunities.get(item.opportunityId)!
-              const closed = model.stages.get(opportunity.stageId)!.group === 'closed'
-              const outcome = closed && item.outcome === 'In progress' ? 'Closed' : item.outcome
-              return (
-                <li key={item.id}>
-                  <a href={opportunityUrl(opportunity.id)} className="record-row history-row">
-                    <CompanyMark />
-                    <span className="row-text">
-                      <strong>{opportunity.title}</strong>
-                      <span>{index.companies.get(opportunity.companyId)!.name} · <time dateTime={item.appliedOn}>{formatDay(item.appliedOn, { month: 'short', day: 'numeric', year: 'numeric' })}</time></span>
-                    </span>
-                    <span className="badge neutral">{outcome}</span>
-                    <ChevronRight size={16} className="row-arrow" aria-hidden="true" />
-                  </a>
-                </li>
-              )
-            })}
-          </ul>
-        </Panel>
+        <div className="stack">
+          <Funnel model={model} selection={selection} onSelect={setSelection} />
+          <Panel title="Application history" action={selection ? <span className="panel-meta">{selection.label} · {selected.length} shown</span> : undefined}>
+            <ApplicationList model={model} applications={selected} />
+          </Panel>
+        </div>
       )}
     </>
   )
 }
 
-export function OpportunityDetail({ opportunity, model, onStage }: {
+export function OpportunityDetail({ opportunity, model, onStage, onApplication }: {
   opportunity: Opportunity
   model: Model
   onStage: (opportunityId: string, stage: string) => void
+  onApplication: (value: Application) => void
 }) {
   const { index, records } = model
   const company = index.companies.get(opportunity.companyId)!
@@ -410,9 +401,9 @@ export function OpportunityDetail({ opportunity, model, onStage }: {
         <Panel title="Opportunity">
           <dl className="facts opportunity-facts">
             <div><dt><label htmlFor="opportunity-stage">Stage</label></dt><dd>
-              <select id="opportunity-stage" value={opportunity.stageId} onChange={(event) => onStage(opportunity.id, event.target.value)}>
+              <SelectControl id="opportunity-stage" value={opportunity.stageId} onChange={(event) => onStage(opportunity.id, event.target.value)}>
                 {model.context.stages.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}
-              </select>
+              </SelectControl>
             </dd></div>
             <div><dt>Source</dt><dd>{opportunity.source}</dd></div>
             {opportunity.deadline && (
@@ -420,7 +411,9 @@ export function OpportunityDetail({ opportunity, model, onStage }: {
             )}
           </dl>
           <p className="panel-copy">{opportunity.summary}</p>
+          <div className="panel-footer"><RecordApplication item={opportunity} model={model} onSave={onApplication} /></div>
         </Panel>
+        <ApplicationTiming item={opportunity} model={model} />
         <Panel title="People"><PeopleList people={people} model={model} /></Panel>
         <Panel title="Interviews"><InterviewList model={model} interviews={interviews} /></Panel>
       </div>
@@ -440,6 +433,8 @@ export function InterviewDetail({ interview, model }: { interview: Interview; mo
         <dl className="facts">
           <div><dt><Clock3 size={16} /> When</dt><dd>{formatDay(interview.date, { weekday: 'long', month: 'long', day: 'numeric' })} · {interview.time}</dd></div>
           <div><dt><BriefcaseBusiness size={16} /> Opportunity</dt><dd><a href={opportunityUrl(opportunity.id)}>{opportunity.title}</a></dd></div>
+          {interview.gateId && <div><dt>Interview gate</dt><dd>{model.context.interviewGates.find((gate) => gate.id === interview.gateId)?.label}</dd></div>}
+          <div><dt>Progress</dt><dd><a href={'#pipeline/application/' + application.id}>Open application record</a></dd></div>
         </dl>
         <p className="panel-copy">{interview.summary}</p>
       </Panel>

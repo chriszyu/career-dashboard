@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BriefcaseBusiness, Building2, LayoutDashboard, RotateCcw, UsersRound, Waypoints } from 'lucide-react'
-import { Avatar, PageHeading, ResetDialog } from './controls'
-import { applyEdits, emptyEdits, formatDay, indexRecords, today } from './data'
-import type { Records, Workspace } from './data'
+import { PageHeading, ResetDialog } from './controls'
+import { applicationSchema, applyEdits, emptyEdits, formatDay, indexRecords, today } from './data'
+import type { Application, Records, Workspace } from './data'
+import { ApplicationDetail } from './applications'
 import { useWorkspaceEdits } from './storage'
 import { Companies, CompanyDetail, Home, InterviewDetail, Network, OpportunityDetail, PersonDetail, Pipeline } from './views'
 import type { Model, PipelineView } from './views'
@@ -97,6 +98,20 @@ export function App({ workspace, workspaceId }: { workspace: Workspace; workspac
     announce('Opportunity stage updated.')
   }
 
+  function saveApplication(item: Application, baseline?: Application) {
+    commit((previous) => {
+      if (baseline) {
+        const current = applyEdits(workspace, previous, demo).applications.find((entry) => entry.id === item.id)
+        if (!current || JSON.stringify(applicationSchema.parse(current)) !== JSON.stringify(applicationSchema.parse(baseline))) {
+          announce('This record changed in another tab. Reopen it to make your edits.')
+          return previous
+        }
+      }
+      announce('Application record saved.')
+      return { ...previous, applications: [...previous.applications.filter((entry) => entry.id !== item.id), item] }
+    })
+  }
+
   function closeReset() {
     setResetOpen(false)
     requestAnimationFrame(() => resetButton.current?.focus())
@@ -133,7 +148,11 @@ export function App({ workspace, workspaceId }: { workspace: Workspace; workspac
       }
       if (kind === 'opportunity' && id !== undefined) {
         const opportunity = model.index.opportunities.get(id)
-        if (opportunity) return <OpportunityDetail model={model} opportunity={opportunity} onStage={updateStage} />
+        if (opportunity) return <OpportunityDetail model={model} opportunity={opportunity} onStage={updateStage} onApplication={saveApplication} />
+      }
+      if (kind === 'application' && id !== undefined) {
+        const application = model.index.applications.get(id)
+        if (application) return <ApplicationDetail model={model} application={application} onSave={saveApplication} />
       }
       if (kind === 'interview' && id !== undefined) {
         const interview = records.interviews.find((item) => item.id === id)
@@ -154,23 +173,19 @@ export function App({ workspace, workspaceId }: { workspace: Workspace; workspac
         main.current?.focus()
       }}>Skip to main content</a>
       <aside className="sidebar">
-        <a className="brand" href="#home">
+        <a className="brand" href="#home" aria-label="Career Dashboard">
           <span className="brand-mark"><Waypoints size={21} aria-hidden="true" /></span>
-          <span>Career Dashboard</span>
+          <span className="brand-title">Career Dashboard</span>
         </a>
         <nav className="navigation" aria-label="Workspace">
           {nav.map(({ id: navId, title, icon: Icon }) => (
             <a key={navId} href={'#' + navId} aria-current={workspaceNav?.id === navId ? 'page' : undefined}>
-              <Icon size={19} aria-hidden="true" /><span>{title}</span>
+              <span className="nav-icon"><Icon size={19} aria-hidden="true" /></span><span>{title}</span>
             </a>
           ))}
         </nav>
         <div className="sidebar-bottom">
-          {demo && <button ref={resetButton} className="reset-button" type="button" onClick={() => setResetOpen(true)}><RotateCcw size={16} aria-hidden="true" /> Reset demo</button>}
-          <div className="workspace-profile">
-            <Avatar name={model.context.profileName} id="workspace-profile" size="small" />
-            <div><strong>{model.context.profileName}</strong><span>{model.context.discipline}</span></div>
-          </div>
+          {demo && <button ref={resetButton} className="reset-button" type="button" onClick={() => setResetOpen(true)}><RotateCcw size={17} aria-hidden="true" /><span>Reset demo</span></button>}
         </div>
       </aside>
       <div className="workspace">

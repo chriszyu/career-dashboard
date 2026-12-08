@@ -2,15 +2,15 @@
 
 ## Current
 
-- Product Design demo with a relationship-first Overview, Network, Pipeline, and Companies. The local workspace uses the same validated record model.
-- Static Pages workflow deploys the fictional build from `main` when run manually. Real workspace files live outside the checkout.
+- The local Product Design demo adds a six-month planner and a stage-aligned application Sankey. Application records track a submission date, reached gates, decision dates, and submission or feedback notes. Recorded company policies provide scoped reapplication review dates.
+- The calendar distinguishes scheduled events and recorded deadlines from suggestions. The funnel counts documented gate visits and retains earlier application attempts. Private workspaces use the same configurable schema outside the repository.
 
 ## Verified locally
 
-- Type checking, production build, and six workspace tests passed with Node.js 24.
-- Chrome browser tests passed at 1440px desktop and 393px emulated mobile widths. They exercised both README stories, hash routes on the Pages subpath, keyboard focus, reload and reset, and automated accessibility checks on the main views and conversation dialog.
-- The desktop suite verified that edits and reset stay in sync across tabs. A separate Customer Success workspace loaded from outside the repository, exposed an invalid reference, and kept a long custom stage label within a 320px layout.
-- The production artifact contains the static page, CSS, and bundled demo. The local workspace reader is absent from the artifact.
+- Type checking, production build, and 12 data tests passed with Node.js 24. The data tests cover month boundaries, overlapping rejection dates, policy scope, earlier storage, aligned stage tops, and independent applications.
+- 14 Chrome browser checks passed across desktop and mobile emulation. They cover calendar interaction, funnel filtering, keyboard focus, automated accessibility checks, application edits and reload, the dropdown chevron inset, alternate workspaces, and the baseline relationship and interview flows. Two viewport-independent checks ran once on desktop.
+- Inspected desktop and mobile renders. The main ribbons align at the top, exits take separate tracks below bypassed gates, and scroll cues identify offscreen columns on narrow screens.
+- The production bundle was checked for demo-only inputs and omission of the local workspace endpoint.
 
 ## Verified published
 
@@ -19,4 +19,5 @@
 
 ## Pending
 
+- Publish and smoke-test the current planner and funnel revision on GitHub Pages.
 - In-product onboarding is a future feature.

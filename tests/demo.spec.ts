@@ -62,9 +62,10 @@ test('an introduction, interview, and closed application stay connected', async 
   await expect(page.getByText('Thank Rowan for the introduction')).toBeVisible()
   await page.getByRole('link', { name: 'Pipeline', exact: true }).click()
   await page.getByRole('link', { name: 'Application history' }).click()
-  await expect(page.getByRole('link', { name: /Fieldline Studio.*Closed/ })).toBeVisible()
-  await expect(page.getByText('Declined by company')).toBeVisible()
-  await expect(page.getByText('Withdrew')).toBeVisible()
+  await expect(page.getByRole('row', { name: /Staff Product Designer Fieldline Studio.*Closed/ })).toBeVisible()
+  const history = page.getByRole('region', { name: 'Application history' }).getByRole('table')
+  await expect(history.getByRole('row', { name: /Staff Product Designer Harbor Theory.*Declined by company/ })).toBeVisible()
+  await expect(history.getByRole('row', { name: /Senior Product Designer Paper Current.*Withdrew/ })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('history.png'), fullPage: true })
 })
 
