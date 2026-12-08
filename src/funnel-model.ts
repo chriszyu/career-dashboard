@@ -106,7 +106,7 @@ export function layoutFunnel(funnel: ReturnType<typeof buildFunnel>, application
 
   const nodes = funnel.nodes.map((node) => {
     const height = node.applicationIds.length * unit
-    const x = node.source ? 165 : appliedX + (node.column - 1) / Math.max(1, endColumn - 1) * (width - 148 - appliedX)
+    const x = node.source ? 182 : appliedX + (node.column - 1) / Math.max(1, endColumn - 1) * (width - 148 - appliedX)
     const y = node.source ? nextSource : node.outcome ? nextOutcome : top
     if (node.source) nextSource += height + 16
     if (node.outcome) nextOutcome += height + outcomeGap

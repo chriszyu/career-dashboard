@@ -168,7 +168,7 @@ export function Funnel({ model, selection, onSelect }: {
           )}
           <details className="evidence-note">
             <summary>How to read the funnel</summary>
-            <p>Counts reflect the gates you recorded. A scheduled interview does not count as a reached gate. Source comes from the application record. A networking contact alone does not establish a referral. “Declined here” means the last recorded gate before a rejection. It shows where to look for patterns, with room to verify what drove the decision.</p>
+            <p>Counts reflect the gates you recorded. A scheduled interview does not count as a reached gate. Source comes from the application record. Use outreach sources when a recruiter or hiring team started a conversation that led to a recorded application. “Declined here” means the last recorded gate before a rejection. It shows where to look for patterns, with room to verify what drove the decision.</p>
             {funnel.unknownRejectionGate > 0 && <p>{funnel.unknownRejectionGate} {funnel.unknownRejectionGate === 1 ? 'decline has' : 'declines have'} no recorded gate.</p>}
           </details>
         </>

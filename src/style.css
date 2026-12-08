@@ -483,6 +483,8 @@ select, .editor input, .editor textarea {
 
 .flow-source-cold { --flow-color: #8270a3; }
 .flow-source-referral { --flow-color: #4e806b; }
+.flow-source-recruiter-outreach { --flow-color: #637bb5; }
+.flow-source-hiring-team-outreach { --flow-color: #8d607c; }
 .flow-source-recruiter { --flow-color: #477b99; }
 .flow-source-other, .flow-source-unrecorded { --flow-color: #807888; }
 .flow-source-label { font-size: 11px; }

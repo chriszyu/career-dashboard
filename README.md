@@ -50,7 +50,7 @@ Use unique, lowercase IDs with letters, numbers, and hyphens. An opportunity’s
 
 ### Interview history and reapplication
 
-Record each submission as its own application. Set its optional `source` to `cold`, `referral`, `recruiter`, or `other` when you know how it was submitted. Earlier records can leave it unrecorded. A referral is a recorded referral for that application. Add dated `gateHistory` entries only for interview gates you reached, and record a `decision` with its date if known. Scheduling an interview creates a separate interview record. The funnel uses the last recorded gate to place a rejection and keeps unknown gates or dates visible.
+Record each submission as its own application. Set its optional `source` to `cold`, `referral`, `recruiter-outreach`, `hiring-team-outreach`, `recruiter`, or `other`. Choose an outreach source when the recruiter or hiring team first contacted you and the conversation led to an application. Choose Recruiter submission for other applications submitted on your behalf by a recruiter. Earlier records can leave the source unrecorded. Add dated `gateHistory` entries only for interview gates you reached, and record a `decision` with its date if known. Scheduling an interview creates a separate interview record. The funnel uses the last recorded gate to place a rejection and keeps unknown gates or dates visible.
 
 The six-month planner uses the next six full calendar months. Optional `planWindows` entries specify suggested outreach, preparation, or research periods and the reason for the date range. Scheduled interviews, follow-ups, application deadlines, and dated policy reviews also appear when they fall inside the window.
 
