@@ -1,0 +1,63 @@
+{
+  "anchorDate": "2026-05-14",
+  "companies": [
+    { "id": "fieldline", "name": "Fieldline Studio", "industry": "Design tools", "summary": "Building a collaborative workspace for small design teams." },
+    { "id": "orbit", "name": "Orbit Grove", "industry": "Climate software", "summary": "Making energy data easier to understand and act on." },
+    { "id": "soft-current", "name": "Soft Current", "industry": "Consumer finance", "summary": "Helping freelancers plan around uneven income." },
+    { "id": "patchlane", "name": "Patchlane", "industry": "Developer tools", "summary": "Simplifying how engineering teams review changes." },
+    { "id": "harbor", "name": "Harbor Theory", "industry": "Healthcare", "summary": "Building tools for independent care practices." },
+    { "id": "kinship", "name": "Kinship Meter", "industry": "Education", "summary": "Helping educators track learning outside the classroom." },
+    { "id": "paper", "name": "Paper Current", "industry": "Publishing", "summary": "Supporting small publishers with subscription and editorial tools." },
+    { "id": "openframe", "name": "Openframe Works", "industry": "Creative tools", "summary": "An independent studio designing tools for working artists." }
+  ],
+  "people": [
+    { "id": "mina", "name": "Mina Patel", "role": "Design Lead", "companyId": "openframe", "connection": "Former teammate", "channel": "Email", "notes": "We worked on onboarding together. Mina gave feedback on how I framed the decision points in my portfolio." },
+    { "id": "rowan", "name": "Rowan Ellis", "role": "Staff Product Designer", "companyId": "fieldline", "connection": "Design community", "channel": "LinkedIn (simulated)", "notes": "Met at a design systems meetup and kept in touch about tools for distributed design teams." },
+    { "id": "devon", "name": "Devon Lin", "role": "Talent Partner", "companyId": "fieldline", "connection": "Introduction", "channel": "LinkedIn (simulated)", "notes": "Coordinating the portfolio review. Asked me to bring one project that shows what I learned after launch." },
+    { "id": "iman", "name": "Iman Brooks", "role": "Product Design Manager", "companyId": "orbit", "connection": "Conference", "channel": "Email", "notes": "We talked about designing for teams who work with incomplete energy data." },
+    { "id": "sol", "name": "Sol Reyes", "role": "Senior Product Designer", "companyId": "soft-current", "connection": "Peer", "channel": "LinkedIn (simulated)", "notes": "Shared a thoughtful example of how the team includes freelancers in research." },
+    { "id": "avery", "name": "Avery Shah", "role": "Head of Design", "companyId": "patchlane", "connection": "Former teammate", "channel": "Email", "notes": "Recently moved into design leadership. We compare notes on mentoring designers." },
+    { "id": "tess", "name": "Tess Okafor", "role": "Design Manager", "companyId": "harbor", "connection": "Interview", "channel": "Email", "notes": "Gave specific feedback after the team chose a candidate with more clinical experience." },
+    { "id": "ada", "name": "Ada Flynn", "role": "Founder", "companyId": "paper", "connection": "Design community", "channel": "LinkedIn (simulated)", "notes": "We spoke after a panel about conducting research on a small budget." }
+  ],
+  "opportunities": [
+    { "id": "staff-fieldline", "companyId": "fieldline", "title": "Staff Product Designer", "stageId": "interview", "contactId": "rowan", "source": "Introduction", "summary": "Own the collaboration experience. Strong scope match. Ask how design and research partner on strategy." },
+    { "id": "lead-orbit", "companyId": "orbit", "title": "Design Lead", "stageId": "interview", "contactId": "iman", "source": "Conference conversation", "summary": "Lead a small team working on energy insights. Clarify how much of the role is hands-on." },
+    { "id": "senior-soft", "companyId": "soft-current", "title": "Senior Product Designer", "stageId": "applied", "contactId": "sol", "source": "Company careers page", "summary": "Focus on workflows for independent workers. Research access looks promising." },
+    { "id": "staff-patch", "companyId": "patchlane", "title": "Staff Product Designer", "stageId": "lead", "contactId": "avery", "deadline": "2026-05-22", "source": "Former teammate", "summary": "Design a new review workflow. Confirm the team is ready to hire." },
+    { "id": "lead-paper", "companyId": "paper", "title": "Design Lead", "stageId": "lead", "contactId": "ada", "source": "Design community", "summary": "Early conversation about improving the subscriber experience." },
+    { "id": "senior-patch", "companyId": "patchlane", "title": "Senior Product Designer", "stageId": "lead", "source": "Company careers page", "summary": "Improve developer onboarding. Compare scope with the Staff role." },
+    { "id": "senior-kinship", "companyId": "kinship", "title": "Senior Product Designer", "stageId": "applied", "source": "Company careers page", "summary": "Shape the tools educators use to plan and share activities." },
+    { "id": "staff-harbor", "companyId": "harbor", "title": "Staff Product Designer", "stageId": "closed", "contactId": "tess", "source": "Company careers page", "summary": "The team chose a candidate with clinical design experience. Tess offered to stay in touch." },
+    { "id": "senior-paper", "companyId": "paper", "title": "Senior Product Designer", "stageId": "closed", "source": "Company careers page", "summary": "Withdrew after learning the role had an onsite requirement." },
+    { "id": "lead-kinship", "companyId": "kinship", "title": "Design Lead", "stageId": "closed", "source": "Community job board", "summary": "The team paused the opening before completing interviews." }
+  ],
+  "applications": [
+    { "id": "app-fieldline", "opportunityId": "staff-fieldline", "appliedOn": "2026-05-01", "outcome": "In progress" },
+    { "id": "app-orbit", "opportunityId": "lead-orbit", "appliedOn": "2026-04-28", "outcome": "In progress" },
+    { "id": "app-soft", "opportunityId": "senior-soft", "appliedOn": "2026-05-08", "outcome": "In progress" },
+    { "id": "app-kinship", "opportunityId": "senior-kinship", "appliedOn": "2026-05-10", "outcome": "In progress" },
+    { "id": "app-harbor", "opportunityId": "staff-harbor", "appliedOn": "2026-03-12", "outcome": "Declined by company" },
+    { "id": "app-paper", "opportunityId": "senior-paper", "appliedOn": "2026-03-04", "outcome": "Withdrew" },
+    { "id": "app-kinship-lead", "opportunityId": "lead-kinship", "appliedOn": "2026-02-23", "outcome": "Role paused" }
+  ],
+  "interviews": [
+    { "id": "portfolio-fieldline", "applicationId": "app-fieldline", "title": "Portfolio review", "date": "2026-05-15", "time": "10:00 AM", "summary": "Walk through one case study with Devon and two design team members." },
+    { "id": "manager-orbit", "applicationId": "app-orbit", "title": "Hiring manager chat", "date": "2026-05-19", "time": "1:30 PM", "summary": "Discuss team scope, hiring plans, and the first six months with Iman." },
+    { "id": "screen-fieldline", "applicationId": "app-fieldline", "title": "Recruiter screen", "date": "2026-05-06", "time": "11:00 AM", "summary": "Devon shared the team structure and explained the next step." }
+  ],
+  "interactions": [
+    { "id": "mina-feedback", "personId": "mina", "date": "2026-05-11", "note": "Mina suggested showing the options I discarded during the rollout. I said I’d share a revision later this week." },
+    { "id": "rowan-intro", "personId": "rowan", "opportunityId": "staff-fieldline", "date": "2026-04-29", "note": "Rowan introduced me to Devon over a simulated LinkedIn message and shared why the team is hiring." },
+    { "id": "devon-screen", "personId": "devon", "opportunityId": "staff-fieldline", "date": "2026-05-06", "note": "Discussed the Staff scope. Devon scheduled a portfolio review and offered to share the interview format." },
+    { "id": "iman-event", "personId": "iman", "opportunityId": "lead-orbit", "date": "2026-04-26", "note": "We met after a conference talk and discussed how the design team works with energy researchers." },
+    { "id": "tess-feedback", "personId": "tess", "opportunityId": "staff-harbor", "date": "2026-04-08", "note": "Tess shared interview feedback. I thanked her for the time and offered to send the accessibility research we discussed." },
+    { "id": "avery-mentoring", "personId": "avery", "date": "2026-05-08", "note": "We compared approaches to mentoring. I offered to share a design critique exercise." }
+  ],
+  "followUps": [
+    { "id": "mina-revision", "personId": "mina", "title": "Share the revised case study", "dueOn": "2026-05-14", "completed": false },
+    { "id": "rowan-thanks", "personId": "rowan", "title": "Thank Rowan for the introduction", "dueOn": "2026-05-15", "completed": false },
+    { "id": "tess-research", "personId": "tess", "title": "Send the accessibility research", "dueOn": "2026-05-18", "completed": false },
+    { "id": "avery-critique", "personId": "avery", "title": "Share the critique exercise", "dueOn": "2026-05-21", "completed": false }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "discipline": "Product Design",
+  "profileName": "Jules Moreno",
+  "targetRoles": ["Senior Product Designer", "Staff Product Designer", "Design Lead"],
+  "evaluationCriteria": ["Scope", "Team", "Flexibility"],
+  "stages": [
+    { "id": "lead", "label": "Lead", "group": "lead" },
+    { "id": "applied", "label": "Applied", "group": "active" },
+    { "id": "interview", "label": "Interviewing", "group": "active" },
+    { "id": "offer", "label": "Offer", "group": "active" },
+    { "id": "closed", "label": "Closed", "group": "closed" }
+  ]
+}

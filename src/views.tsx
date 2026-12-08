@@ -1,0 +1,493 @@
+import { useState } from 'react'
+import {
+  ArrowUpRight, BriefcaseBusiness, Building2, CalendarDays, ChevronRight, CircleCheck,
+  ClipboardList, Clock3, MessageCircle, Plus, Search, UsersRound,
+} from 'lucide-react'
+import {
+  Avatar, BackLink, CompleteButton, Empty, MoreLink, PageHeading, Panel, PersonEditor,
+} from './controls'
+import { formatDay, indexRecords, shiftDay, today } from './data'
+import type { Interview, Opportunity, Person, Records, Workspace } from './data'
+
+export type Model = {
+  context: Workspace['context']
+  stages: Workspace['stages']
+  records: Records
+  index: ReturnType<typeof indexRecords>
+  date: string
+}
+
+type FollowUp = Records['followUps'][number]
+
+const personUrl = (id: string) => '#network/person/' + id
+const companyUrl = (id: string) => '#companies/company/' + id
+const opportunityUrl = (id: string) => '#pipeline/opportunity/' + id
+const interviewUrl = (id: string) => '#pipeline/interview/' + id
+
+function matches(search: string, ...values: (string | undefined)[]) {
+  const terms = search.trim().toLowerCase().split(/\s+/)
+  const content = values.filter(Boolean).join(' ').toLowerCase()
+  return terms.every((term) => content.includes(term))
+}
+
+function SearchField({ label, value, onChange }: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <label className="search">
+      <Search size={17} aria-hidden="true" />
+      <input
+        type="search"
+        aria-label={label}
+        placeholder={label}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </label>
+  )
+}
+
+function CompanyMark() {
+  return <span className="company-mark"><Building2 size={18} aria-hidden="true" /></span>
+}
+
+function StageBadge({ model, opportunity }: { model: Model; opportunity: Opportunity }) {
+  const stage = model.stages.get(opportunity.stageId)!
+  return <span className={'badge stage-' + stage.group}>{stage.label}</span>
+}
+
+function DateTile({ date }: { date: string }) {
+  return (
+    <time dateTime={date} className="date-tile" aria-label={formatDay(date, { month: 'long', day: 'numeric', year: 'numeric' })}>
+      <span>{formatDay(date, { month: 'short' })}</span>
+      <strong>{formatDay(date, { day: 'numeric' })}</strong>
+    </time>
+  )
+}
+
+function OpportunityList({ opportunities, model }: { opportunities: Opportunity[]; model: Model }) {
+  if (opportunities.length === 0) return <Empty>No opportunities to show.</Empty>
+  return (
+    <ul className="row-list">
+      {opportunities.map((item) => (
+        <li key={item.id}>
+          <a className="record-row opportunity-row" href={opportunityUrl(item.id)}>
+            <CompanyMark />
+            <span className="row-text"><strong>{item.title}</strong><span>{model.index.companies.get(item.companyId)!.name}</span></span>
+            <span className="row-source">{item.source}</span>
+            <StageBadge model={model} opportunity={item} />
+            <ChevronRight size={16} className="row-arrow" aria-hidden="true" />
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function InterviewList({ interviews, model }: { interviews: Interview[]; model: Model }) {
+  if (interviews.length === 0) return <Empty>No interviews scheduled.</Empty>
+  return (
+    <ul className="row-list">
+      {interviews.map((item) => {
+        const application = model.index.applications.get(item.applicationId)!
+        const opportunity = model.index.opportunities.get(application.opportunityId)!
+        return (
+          <li key={item.id}>
+            <a className="record-row interview-row" href={interviewUrl(item.id)}>
+              <DateTile date={item.date} />
+              <span className="row-text">
+                <strong>{item.title}</strong>
+                <span>{model.index.companies.get(opportunity.companyId)!.name} · {item.time}</span>
+              </span>
+              <ChevronRight size={16} className="row-arrow" aria-hidden="true" />
+            </a>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function FollowUpList({ items, model, withPerson, onToggle }: {
+  items: FollowUp[]
+  model: Model
+  withPerson?: boolean
+  onToggle: (item: FollowUp) => void
+}) {
+  if (items.length === 0) return <Empty>No follow-ups to show.</Empty>
+  return (
+    <ul className="row-list">
+      {items.map((item) => {
+        const person = model.index.people.get(item.personId)!
+        const due = item.dueOn === model.date ? 'Today' : formatDay(item.dueOn)
+        const overdue = item.dueOn < model.date && !item.completed
+        const dueClass = item.dueOn <= model.date && !item.completed ? ' is-due' : ''
+        return (
+          <li className="follow-up-row" key={item.id}>
+            {withPerson && <Avatar id={person.id} name={person.name} />}
+            <div className="row-text">
+              {withPerson
+                ? <a href={personUrl(person.id)}><strong>{item.title}</strong></a>
+                : <strong>{item.title}</strong>}
+              {withPerson && <span>{person.name} · {person.connection}</span>}
+              {item.completed && <span>Completed</span>}
+            </div>
+            <span className={'due-date' + dueClass}>
+              {overdue && <span>Overdue</span>}
+              <time dateTime={item.dueOn}>{due}</time>
+            </span>
+            <CompleteButton title={item.title} completed={item.completed} onClick={() => onToggle(item)} />
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function PeopleList({ people, model }: { people: Person[]; model: Model }) {
+  if (people.length === 0) return <Empty>No people match this view.</Empty>
+  return (
+    <ul className="row-list">
+      {people.map((person) => {
+        const company = person.companyId ? model.index.companies.get(person.companyId) : undefined
+        const last = model.records.interactions
+          .filter((item) => item.personId === person.id)
+          .map((item) => item.date)
+          .sort().at(-1)
+        return (
+          <li key={person.id}>
+            <a href={personUrl(person.id)} className="record-row people-row">
+              <Avatar id={person.id} name={person.name} />
+              <span className="row-text"><strong>{person.name}</strong><span>{[person.role, company?.name].filter(Boolean).join(' · ')}</span></span>
+              <span className="row-source">{last ? 'Last spoke ' + formatDay(last) : 'No conversation logged'}</span>
+              <span className="badge neutral">{person.connection}</span>
+              <ChevronRight size={16} className="row-arrow" aria-hidden="true" />
+            </a>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+export function Home({ model, onToggle }: { model: Model; onToggle: (item: FollowUp) => void }) {
+  const { records, context, date, stages } = model
+  const pending = records.followUps.filter((item) => !item.completed)
+    .sort((left, right) => left.dueOn.localeCompare(right.dueOn))
+  const open = records.opportunities.filter((item) => stages.get(item.stageId)!.group !== 'closed')
+  const upcoming = records.interviews.filter((item) => item.date >= date)
+    .sort((left, right) => left.date.localeCompare(right.date))
+  const deadlines = open
+    .filter((item): item is Opportunity & { deadline: string } => (
+      item.deadline !== undefined && stages.get(item.stageId)!.group === 'lead'
+    ))
+    .sort((left, right) => left.deadline.localeCompare(right.deadline))
+  const summaries = [
+    { label: 'People in your network', count: records.people.length, href: '#network', icon: UsersRound, tone: 'lilac' },
+    { label: 'Open opportunities', count: open.length, href: '#pipeline', icon: BriefcaseBusiness, tone: 'sand' },
+    { label: 'Applications on record', count: records.applications.length, href: '#pipeline/applications', icon: ClipboardList, tone: 'sage' },
+  ]
+
+  return (
+    <>
+      <PageHeading title="Career overview">{context.profileName} <span aria-hidden="true">·</span> {context.discipline}</PageHeading>
+      <div className="summary-grid">
+        {summaries.map(({ label, count, href, icon: Icon, tone }) => (
+          <a className="summary-card" href={href} key={label}>
+            <span className={'summary-icon ' + tone}><Icon size={20} aria-hidden="true" /></span>
+            <span className="summary-text"><strong>{count}</strong><span>{label}</span></span>
+            <ArrowUpRight size={16} className="row-arrow" aria-hidden="true" />
+          </a>
+        ))}
+      </div>
+      <div className="home-grid">
+        <Panel title="Keep in touch" className="relationship-panel" action={<span className="count-label">{pending.length} open</span>}>
+          <FollowUpList items={pending} model={model} withPerson onToggle={onToggle} />
+          <div className="panel-footer"><MoreLink href="#network">Open network</MoreLink></div>
+        </Panel>
+        <Panel title="Upcoming interviews" action={<CalendarDays className="panel-icon" size={19} aria-hidden="true" />}>
+          <InterviewList interviews={upcoming.slice(0, 3)} model={model} />
+          {deadlines.length > 0 && (
+            <div className="deadline-section">
+              <h3>Application deadlines</h3>
+              <ul className="row-list">
+                {deadlines.slice(0, 3).map((item) => (
+                  <li key={item.id}>
+                    <a className="record-row interview-row" href={opportunityUrl(item.id)}>
+                      <DateTile date={item.deadline} />
+                      <span className="row-text"><strong>{item.title}</strong><span>{model.index.companies.get(item.companyId)!.name}</span></span>
+                      <ChevronRight size={16} className="row-arrow" aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="panel-footer"><MoreLink href="#pipeline/interviews">View interviews</MoreLink></div>
+        </Panel>
+      </div>
+      <Panel title="Open opportunities" action={<MoreLink href="#pipeline">View pipeline</MoreLink>}>
+        <OpportunityList opportunities={open.slice(0, 5)} model={model} />
+      </Panel>
+    </>
+  )
+}
+
+export function Network({ model }: { model: Model }) {
+  const [search, setSearch] = useState('')
+  const shown = model.records.people.filter((person) => matches(search, person.name, person.role, person.connection,
+    person.companyId ? model.index.companies.get(person.companyId)?.name : undefined))
+  return (
+    <>
+      <PageHeading title="Network" action={<SearchField label="Search people" value={search} onChange={setSearch} />}>
+        Professional relationships, conversations, and follow-ups.
+      </PageHeading>
+      <Panel title="People" action={<span className="count-label" role="status">{shown.length} shown</span>}>
+        <PeopleList model={model} people={shown} />
+      </Panel>
+    </>
+  )
+}
+
+export function PersonDetail({ person, model, onLog, onSchedule, onToggle }: {
+  person: Person
+  model: Model
+  onLog: (personId: string, note: string, date: string) => void
+  onSchedule: (personId: string, title: string, date: string) => void
+  onToggle: (item: FollowUp) => void
+}) {
+  const [editor, setEditor] = useState<'conversation' | 'followUp' | null>(null)
+  const company = person.companyId ? model.index.companies.get(person.companyId) : undefined
+  const interactions = model.records.interactions.filter((item) => item.personId === person.id)
+    .sort((left, right) => right.date.localeCompare(left.date))
+  const followUps = model.records.followUps.filter((item) => item.personId === person.id)
+    .sort((left, right) => Number(left.completed) - Number(right.completed) || left.dueOn.localeCompare(right.dueOn))
+  const linkedOpportunityIds = new Set(interactions.map((item) => item.opportunityId))
+  const opportunities = model.records.opportunities.filter((item) => (
+    item.contactId === person.id || linkedOpportunityIds.has(item.id)
+  ))
+
+  return (
+    <>
+      <BackLink href="#network">Network</BackLink>
+      <div className="person-heading">
+        <Avatar name={person.name} id={person.id} size="large" />
+        <PageHeading title={person.name}>{person.role}{company && <> · <a href={companyUrl(company.id)}>{company.name}</a></>}</PageHeading>
+        <button type="button" className="button primary" onClick={() => setEditor('conversation')}><Plus size={17} /> Log conversation</button>
+      </div>
+      <div className="detail-grid">
+        <Panel title="Conversation history">
+          {interactions.length === 0 && <Empty>No conversations logged.</Empty>}
+          <ul className="timeline">
+            {interactions.map((item) => (
+              <li key={item.id}>
+                <span className="timeline-icon"><MessageCircle size={17} aria-hidden="true" /></span>
+                <div>
+                  <time dateTime={item.date}>{formatDay(item.date, { month: 'short', day: 'numeric', year: 'numeric' })}</time>
+                  <p>{item.note}</p>
+                  {item.opportunityId && <MoreLink href={opportunityUrl(item.opportunityId)}>{model.index.opportunities.get(item.opportunityId)?.title}</MoreLink>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+        <Panel title="Relationship">
+          <dl className="facts">
+            <div><dt>How you know each other</dt><dd>{person.connection}</dd></div>
+            <div><dt>Contact channel</dt><dd>{person.channel}</dd></div>
+          </dl>
+          {person.notes && <p className="panel-copy">{person.notes}</p>}
+        </Panel>
+        <Panel title="Follow-ups" action={<button type="button" className="button secondary" onClick={() => setEditor('followUp')}><Plus size={16} /> Schedule follow-up</button>}>
+          <FollowUpList items={followUps} model={model} onToggle={onToggle} />
+        </Panel>
+        {opportunities.length > 0 && <Panel title="Related opportunities"><OpportunityList opportunities={opportunities} model={model} /></Panel>}
+      </div>
+      {editor === 'conversation' && (
+        <PersonEditor kind="conversation" personName={person.name} defaultDay={today()}
+          onClose={() => setEditor(null)}
+          onSave={(note, date) => { onLog(person.id, note, date); setEditor(null) }} />
+      )}
+      {editor === 'followUp' && (
+        <PersonEditor kind="followUp" personName={person.name} defaultDay={shiftDay(today(), 7)}
+          onClose={() => setEditor(null)}
+          onSave={(title, date) => { onSchedule(person.id, title, date); setEditor(null) }} />
+      )}
+    </>
+  )
+}
+
+export type PipelineView = 'opportunities' | 'interviews' | 'applications'
+
+export function Pipeline({ model, view }: { model: Model; view: PipelineView }) {
+  const [search, setSearch] = useState('')
+  const [stage, setStage] = useState('')
+  const { records, index } = model
+  const shown = records.opportunities.filter((item) => (
+    (stage === '' || item.stageId === stage) && matches(search, item.title, index.companies.get(item.companyId)?.name, item.source)
+  ))
+  const interviews = records.interviews.toSorted((left, right) => left.date.localeCompare(right.date))
+  const tabs = [
+    { title: 'Opportunities', id: 'opportunities', href: '#pipeline' },
+    { title: 'Interviews', id: 'interviews', href: '#pipeline/interviews' },
+    { title: 'Application history', id: 'applications', href: '#pipeline/applications' },
+  ]
+  return (
+    <>
+      <PageHeading title="Pipeline">Target roles · {model.context.targetRoles.join(' · ')}</PageHeading>
+      <nav className="view-tabs" aria-label="Pipeline views">
+        {tabs.map((tab) => <a href={tab.href} key={tab.id} aria-current={view === tab.id ? 'page' : undefined}>{tab.title}</a>)}
+      </nav>
+      {view === 'opportunities' && (
+        <Panel title="Opportunities" action={
+          <div className="array-controls">
+            <SearchField label="Search opportunities" value={search} onChange={setSearch} />
+            <select aria-label="Filter by stage" value={stage} onChange={(event) => setStage(event.target.value)}>
+              <option value="">All stages</option>
+              {model.context.stages.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+            </select>
+          </div>
+        }>
+          <OpportunityList model={model} opportunities={shown} />
+        </Panel>
+      )}
+      {view === 'interviews' && (
+        <div className="stack">
+          <Panel title="Upcoming interviews"><InterviewList model={model} interviews={interviews.filter((item) => item.date >= model.date)} /></Panel>
+          <Panel title="Past interviews"><InterviewList model={model} interviews={interviews.filter((item) => item.date < model.date).reverse()} /></Panel>
+        </div>
+      )}
+      {view === 'applications' && (
+        <Panel title="Application history">
+          {records.applications.length === 0 && <Empty>No applications on record.</Empty>}
+          <ul className="row-list">
+            {records.applications.toSorted((left, right) => right.appliedOn.localeCompare(left.appliedOn)).map((item) => {
+              const opportunity = index.opportunities.get(item.opportunityId)!
+              const closed = model.stages.get(opportunity.stageId)!.group === 'closed'
+              const outcome = closed && item.outcome === 'In progress' ? 'Closed' : item.outcome
+              return (
+                <li key={item.id}>
+                  <a href={opportunityUrl(opportunity.id)} className="record-row history-row">
+                    <CompanyMark />
+                    <span className="row-text">
+                      <strong>{opportunity.title}</strong>
+                      <span>{index.companies.get(opportunity.companyId)!.name} · <time dateTime={item.appliedOn}>{formatDay(item.appliedOn, { month: 'short', day: 'numeric', year: 'numeric' })}</time></span>
+                    </span>
+                    <span className="badge neutral">{outcome}</span>
+                    <ChevronRight size={16} className="row-arrow" aria-hidden="true" />
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+        </Panel>
+      )}
+    </>
+  )
+}
+
+export function OpportunityDetail({ opportunity, model, onStage }: {
+  opportunity: Opportunity
+  model: Model
+  onStage: (opportunityId: string, stage: string) => void
+}) {
+  const { index, records } = model
+  const company = index.companies.get(opportunity.companyId)!
+  const contactIds = new Set([
+    opportunity.contactId,
+    ...records.interactions.filter((item) => item.opportunityId === opportunity.id).map((item) => item.personId),
+  ])
+  const people = records.people.filter((item) => contactIds.has(item.id))
+  const applications = records.applications.filter((item) => item.opportunityId === opportunity.id)
+  const interviews = records.interviews.filter((item) => applications.some((application) => application.id === item.applicationId))
+  return (
+    <>
+      <BackLink href="#pipeline">Pipeline</BackLink>
+      <PageHeading title={opportunity.title}><a href={companyUrl(company.id)}>{company.name}</a> · {company.industry}</PageHeading>
+      <div className="detail-grid">
+        <Panel title="Opportunity">
+          <dl className="facts opportunity-facts">
+            <div><dt><label htmlFor="opportunity-stage">Stage</label></dt><dd>
+              <select id="opportunity-stage" value={opportunity.stageId} onChange={(event) => onStage(opportunity.id, event.target.value)}>
+                {model.context.stages.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}
+              </select>
+            </dd></div>
+            <div><dt>Source</dt><dd>{opportunity.source}</dd></div>
+            {opportunity.deadline && (
+              <div><dt>Application deadline</dt><dd><time dateTime={opportunity.deadline}>{formatDay(opportunity.deadline)}</time></dd></div>
+            )}
+          </dl>
+          <p className="panel-copy">{opportunity.summary}</p>
+        </Panel>
+        <Panel title="People"><PeopleList people={people} model={model} /></Panel>
+        <Panel title="Interviews"><InterviewList model={model} interviews={interviews} /></Panel>
+      </div>
+    </>
+  )
+}
+
+export function InterviewDetail({ interview, model }: { interview: Interview; model: Model }) {
+  const application = model.index.applications.get(interview.applicationId)!
+  const opportunity = model.index.opportunities.get(application.opportunityId)!
+  const company = model.index.companies.get(opportunity.companyId)!
+  return (
+    <>
+      <BackLink href="#pipeline/interviews">Interviews</BackLink>
+      <PageHeading title={interview.title}>{company.name}</PageHeading>
+      <Panel title="Interview details">
+        <dl className="facts">
+          <div><dt><Clock3 size={16} /> When</dt><dd>{formatDay(interview.date, { weekday: 'long', month: 'long', day: 'numeric' })} · {interview.time}</dd></div>
+          <div><dt><BriefcaseBusiness size={16} /> Opportunity</dt><dd><a href={opportunityUrl(opportunity.id)}>{opportunity.title}</a></dd></div>
+        </dl>
+        <p className="panel-copy">{interview.summary}</p>
+      </Panel>
+    </>
+  )
+}
+
+export function Companies({ model }: { model: Model }) {
+  const [search, setSearch] = useState('')
+  const shown = model.records.companies.filter((company) => matches(search, company.name, company.industry))
+  return (
+    <>
+      <PageHeading title="Companies" action={<SearchField label="Search companies" value={search} onChange={setSearch} />}>
+        Explore teams, the people you know there, and related roles.
+      </PageHeading>
+      <Panel title="Company directory" action={<span className="count-label" role="status">{shown.length} shown</span>}>
+        {shown.length === 0 && <Empty>No companies match this view.</Empty>}
+        <ul className="row-list">
+          {shown.map((company) => (
+            <li key={company.id}>
+              <a href={companyUrl(company.id)} className="record-row company-row">
+                <CompanyMark />
+                <span className="row-text"><strong>{company.name}</strong><span>{company.industry}</span></span>
+                <span className="row-source">{company.summary}</span>
+                <ChevronRight size={16} className="row-arrow" aria-hidden="true" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+    </>
+  )
+}
+
+export function CompanyDetail({ company, model }: { company: Records['companies'][number]; model: Model }) {
+  const criteria = model.context.evaluationCriteria
+  return (
+    <>
+      <BackLink href="#companies">Companies</BackLink>
+      <PageHeading title={company.name}>{company.industry}</PageHeading>
+      <div className="detail-grid">
+        <Panel title="About the team">
+          <p className="panel-copy">{company.summary}</p>
+          {criteria.length > 0 && <dl className="facts"><div><dt><CircleCheck size={16} /> What to look for</dt><dd>{criteria.join(' · ')}</dd></div></dl>}
+        </Panel>
+        <Panel title="People at this company"><PeopleList people={model.records.people.filter((item) => item.companyId === company.id)} model={model} /></Panel>
+        <Panel title="Opportunities"><OpportunityList opportunities={model.records.opportunities.filter((item) => item.companyId === company.id)} model={model} /></Panel>
+      </div>
+    </>
+  )
+}
