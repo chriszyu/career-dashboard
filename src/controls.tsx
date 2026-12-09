@@ -185,3 +185,14 @@ export function SelectControl(props: ComponentPropsWithoutRef<'select'>) {
     </span>
   )
 }
+
+export function RatingDots({ value, label, caption }: { value?: number; label: string; caption: string }) {
+  return (
+    <span className="rating-dots" role="img" aria-label={label}>
+      <span className="rating-marks" aria-hidden="true">
+        {Array.from({ length: 5 }, (_, index) => <i key={index} data-filled={index < (value ?? 0)} />)}
+      </span>
+      <span className="rating-caption" aria-hidden="true">{caption}</span>
+    </span>
+  )
+}

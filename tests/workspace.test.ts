@@ -4,7 +4,7 @@ import records from '../fixtures/product-design/records.json'
 import { addMonths, applicationOpen, availableDeadlines, reapplyTiming } from '../src/career'
 import { buildFunnel, compareSources, layoutFunnel } from '../src/funnel-model'
 import { plannerWindow } from '../src/Planner'
-import { marketComparison } from '../src/MarketPulse'
+import { hiringOutlook, marketComparison } from '../src/MarketPulse'
 import { anchorRecords, applyEdits, editsSchema, emptyEdits, parseWorkspace } from '../src/data'
 
 describe('workspace data', () => {
@@ -76,8 +76,11 @@ describe('career planning and application evidence', () => {
   const workspace = parseWorkspace(context, records)
   const isClosed = (item: typeof workspace.records.opportunities[number]) => workspace.stages.get(item.stageId)?.group === 'closed'
 
-  it('takes the next six full months and clamps month-end dates', () => {
-    expect(plannerWindow('2026-12-31')).toMatchObject({ first: '2027-01-01', last: '2027-06-30' })
+  it('rolls six calendar months from today and clamps month-end dates', () => {
+    expect(plannerWindow('2026-12-31')).toMatchObject({ first: '2026-12-31', last: '2027-06-29' })
+    expect(plannerWindow('2026-12-08')).toMatchObject({ first: '2026-12-08', last: '2027-06-07' })
+    expect(plannerWindow('2026-12-01').months).toHaveLength(6)
+    expect(plannerWindow('2026-12-08').months).toHaveLength(7)
     expect(addMonths('2027-08-31', 6)).toBe('2028-02-29')
     expect(addMonths('2028-08-31', 6)).toBe('2029-02-28')
   })
@@ -216,9 +219,51 @@ it('compares only consecutive complete market observations available on the give
   const workspace = parseWorkspace(context, records)
   const series = workspace.records.marketPulse!
   expect(marketComparison(series, '2026-12-08').change).toContain('8.5%')
-  const { observations } = series
+  const observations = series.observations.filter((item) => item.month.startsWith('2026'))
   expect(marketComparison({ ...series, observations: [observations[0], observations[2]] }, '2026-12-08').change).toBeUndefined()
   expect(marketComparison({ ...series, observations: [...observations.slice(0, 2), { ...observations[2], coverage: 'partial' }] }, '2026-12-08').change).toBeUndefined()
-  expect(marketComparison(series, '2026-09-30').observations).toHaveLength(0)
+  expect(marketComparison({ ...series, observations }, '2026-09-30').observations).toHaveLength(0)
   expect(() => parseWorkspace(context, { ...records, marketPulse: { ...series, observations: [...observations, observations[0]] } })).toThrow('duplicate IDs')
+})
+
+it('compares seasonal posting volumes to each complete year and shows disagreement with budgets', () => {
+  const series = parseWorkspace(context, records).records.marketPulse!
+  const january = hiringOutlook(series, '2027-01-01', '2026-12-08')
+  expect(january.direction).toBe('higher')
+  expect(january.comparisons.map(({ year }) => year)).toEqual(['2025', '2024'])
+  const withOppositeBudget = { ...series, budgetSignals: [{ month: 1, direction: 'lower' as const, reason: 'No approvals.' }] }
+  expect(hiringOutlook(withOppositeBudget, '2027-01-01', '2026-12-08').direction).toBe('mixed')
+  const shortHistory = { ...series, observations: series.observations.filter((item) => item.month >= '2025-01') }
+  expect(hiringOutlook(shortHistory, '2027-01-01', '2026-12-08').median).toBeUndefined()
+  expect(hiringOutlook(undefined, '2027-01-01', '2026-12-08').direction).toBe('unknown')
+})
+
+it('preserves manual warmth and explicit unknown across legacy and updated workspaces', () => {
+  const workspace = parseWorkspace(context, records)
+  const { warmthByPerson, ...legacy } = emptyEdits()
+  expect(editsSchema.parse(legacy).warmthByPerson).toEqual(warmthByPerson)
+  const changes = editsSchema.parse({ ...legacy, warmthByPerson: { rowan: null, ada: 2 } })
+  const people = applyEdits(workspace, changes, false).people
+  expect(people.find(({ id }) => id === 'rowan')?.warmth).toBeUndefined()
+  expect(people.find(({ id }) => id === 'ada')?.warmth).toBe(2)
+  expect(editsSchema.safeParse({ ...legacy, warmthByPerson: { ada: 6 } }).success).toBe(false)
+})
+
+it('allows ranks to repeat across horizons and rejects ambiguous benchmarks and ranks within a horizon', () => {
+  const companies = parseWorkspace(context, records).records.companies
+  expect(companies.filter((company) => company.priority?.rank === 1)).toHaveLength(2)
+  const fieldline = companies[0]
+  const duplicate = (change: Partial<typeof fieldline>) => [{ ...fieldline }, { ...companies[1], ...change }, ...companies.slice(2)]
+  expect(() => parseWorkspace(context, { ...records, companies: duplicate({ benchmark: true }) })).toThrow('one company')
+  expect(() => parseWorkspace(context, { ...records, companies: duplicate({ priority: fieldline.priority }) })).toThrow('priority ranks')
+})
+
+it('classifies the exact 10% seasonal thresholds in both directions', () => {
+  const series = parseWorkspace(context, records).records.marketPulse!
+  const observations = series.observations.filter(({ month }) => month < '2026').map((item) => ({
+    ...item,
+    value: item.month.endsWith('-01') ? 90 : item.month.endsWith('-02') ? 110 : 100,
+  }))
+  expect(hiringOutlook({ ...series, budgetSignals: [], observations }, '2027-01-01', '2026-12-08').direction).toBe('lower')
+  expect(hiringOutlook({ ...series, budgetSignals: [], observations }, '2027-02-01', '2026-12-08').direction).toBe('higher')
 })

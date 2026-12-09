@@ -347,9 +347,17 @@ select, .editor input, .editor textarea {
 .select-control > svg { position: absolute; inset-inline-end: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--muted); }
 
 .overview-plan { margin-bottom: 22px; }
+.planner-calendar { container-type: inline-size; }
+.planner-scroll-hint { display: none; padding: 8px 18px 0; color: var(--muted); font-size: 11px; background: #fbf9fc; }
 .planner-months {
-  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px;
-  padding: 16px 18px 18px; background: #fbf9fc;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(184px, 1fr);
+  gap: 12px; overflow-x: auto; padding: 16px 18px 18px; background: #fbf9fc;
+}
+@container (width < 1396px) {
+  .planner-calendar[data-month-count="7"] .planner-scroll-hint { display: block; }
+}
+@container (width < 1200px) {
+  .planner-scroll-hint { display: block; }
 }
 .planner-month { min-width: 0; padding: 7px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }
 .planner-month h3 { margin: 2px 0 7px; text-align: center; color: var(--ink); font-size: 12px; }
@@ -452,11 +460,9 @@ select, .editor input, .editor textarea {
 .progress-form > button { margin-top: 6px; justify-self: start; }
 .form-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 
-@media (max-width: 1150px) {
-  .planner-months { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
 @media (max-width: 680px) {
-  .planner-months { grid-template-columns: repeat(6, 190px); gap: 8px; overflow-x: auto; padding: 10px 12px 13px; }
+  .planner-months { gap: 8px; padding: 10px 12px 13px; }
+  .planner-scroll-hint { padding-inline: 12px; }
   .day-grid button { min-height: 28px; }
   .agenda-row { padding-inline: 12px; gap: 8px; }
   .agenda-date { font-size: 10px; }
@@ -547,15 +553,13 @@ select, .editor input, .editor textarea {
 .fit-unknown { color: #595264; background: #f1eef4; }
 .company-dimensions { list-style: none; margin: 0; padding: 0; }
 .company-dimensions > li + li { border-top: 1px solid var(--soft-line); }
-.dimension-heading, .market-heading { display: flex; justify-content: space-between; align-items: start; gap: 8px; flex-wrap: wrap; }
-.market-heading p { color: var(--muted); }
+.dimension-heading { display: flex; justify-content: space-between; align-items: start; gap: 8px; flex-wrap: wrap; }
 .market-observations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 0; }
 .market-observations > div { padding: 8px 10px; background: #fbf9fd; border: 1px solid var(--soft-line); border-radius: 8px; }
 .market-observations dt { color: var(--muted); font-size: 12px; }
 .market-observations dd { display: grid; gap: 3px; margin: 0; }
 .market-observations strong { font-size: 21px; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .market-observations dd span { color: var(--muted); font-size: 11px; }
-.market-outlook { display: grid; gap: 5px; }
 
 @media (max-width: 760px) {
   .interview-detail { grid-template-columns: minmax(0, 1fr); }
@@ -567,4 +571,78 @@ select, .editor input, .editor textarea {
   .company-comparison tbody :is(th, td) { padding: 0; }
   .mobile-dimension { display: block; color: var(--muted); font-size: 11px; margin-bottom: 3px; }
   .assessment-body { padding-inline: 12px; }
+}
+
+.people-row.warmth-row { grid-template-columns: auto minmax(0, 1.6fr) minmax(80px, 1fr) minmax(88px, .65fr) 118px auto; }
+.interview-row.reviewed-row { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.rating-dots { display: inline-grid; justify-items: start; gap: 4px; min-width: 0; }
+.rating-marks { display: inline-flex; align-items: center; gap: 4px; }
+.rating-marks i { width: 7px; height: 7px; border: 1px solid #a69bad; border-radius: 50%; }
+.rating-marks i[data-filled="true"] { border-color: var(--accent); background: var(--accent); }
+.rating-caption { font-size: 11px; font-weight: 560; line-height: 1.2; color: var(--muted); }
+.history-controls { justify-content: flex-end; }
+.history-controls .search input { width: 185px; }
+
+.day-grid button[aria-current="date"]:not([aria-pressed="true"]) { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.season-signal {
+  display: inline-flex; align-items: center; justify-content: center; padding: 3px 6px;
+  min-height: 24px; border: 1px solid transparent; border-radius: 6px;
+  font-size: 11px; font-weight: 680; line-height: 1.25; color: var(--muted); background: #f1eef4;
+}
+.planner-month > .season-signal { display: flex; width: 100%; margin-bottom: 5px; }
+.season-signal[aria-pressed="true"] { border-color: currentColor; }
+.season-higher { color: #235947; background: #e8f3eb; }
+.season-lower { color: #774b13; background: #faefda; }
+.season-mixed { color: #533985; background: #f0eafd; }
+.market-evidence { display: grid; gap: 7px; padding: 13px 18px; border-block: 1px solid var(--soft-line); }
+.market-summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.market-basis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; color: var(--muted); font-size: 13px; }
+.market-basis strong { color: var(--ink); }
+.market-observation-details summary { color: var(--accent-strong); font-weight: 650; cursor: pointer; width: fit-content; font-size: 12px; }
+.market-observation-details :is(p, dl) { margin-block: 8px 0; }
+
+.comparison-key { padding: 12px 16px; color: var(--muted); font-size: 12px; }
+.company-name-cell { display: flex; align-items: baseline; min-width: 0; gap: 8px; }
+.company-rank { color: var(--accent-strong); font-size: 12px; font-weight: 730; font-variant-numeric: tabular-nums; }
+.benchmark-label { display: inline-block; margin: 2px 0 2px 8px; color: var(--accent-strong); font-size: 11px; }
+.company-comparison tbody .company-horizon th { padding-block: 6px; color: var(--muted); background: #fbf9fd; font-size: 12px; }
+.company-comparison .benchmark-row { background: #faf7fd; }
+.fit-calibration { display: inline-grid; width: min(100%, 104px); gap: 3px; color: var(--muted); }
+.calibration-scale { position: relative; display: grid; gap: 3px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.calibration-scale i { height: 6px; border-radius: 2px; background: #e8e3ed; }
+.calibration-scale i[data-filled="true"] { background: currentColor; }
+.calibration-scale b { position: absolute; top: -2px; bottom: -2px; width: 2px; border-radius: 1px; background: #342847; }
+.calibration-scale b[data-target="0"] { left: 0; }
+.calibration-scale b[data-target="1"] { left: calc(100% / 3 - 1px); }
+.calibration-scale b[data-target="2"] { left: calc(200% / 3 - 1px); }
+.calibration-scale b[data-target="3"] { right: 0; }
+.calibration-supported { color: #2e6954; }
+.calibration-partial { color: #644a8b; }
+.calibration-concern { color: #895818; }
+.calibration-blocked { color: #872e4a; }
+.calibration-blocked .calibration-scale { border-bottom: 2px solid currentColor; }
+.calibration-unknown .calibration-scale i {
+  background: repeating-linear-gradient(135deg, #f2eef4 0 2px, #cfc6d5 2px 3px, #f2eef4 3px 5px);
+}
+.calibration-label { font-size: 11px; font-weight: 650; }
+.priority-summary { border-bottom: 1px solid var(--soft-line); }
+
+@media (max-width: 760px) {
+  .people-row.warmth-row { grid-template-columns: auto minmax(0, 1fr) minmax(55px, auto) auto; row-gap: 4px; }
+  .warmth-row :is(.avatar, .row-text, .row-arrow) { grid-row: 1 / 3; }
+  .warmth-row .row-source { display: none; }
+  .warmth-row .rating-dots { grid-column: 3; grid-row: 1; }
+  .warmth-row .badge { grid-column: 3; grid-row: 2; }
+  .warmth-row .row-arrow { grid-column: 4; }
+  .market-basis { grid-template-columns: 1fr; gap: 5px; }
+  .market-evidence { padding-inline: 12px; }
+  .company-comparison tbody .company-horizon { padding: 0; }
+  .company-comparison tbody .company-horizon th { padding-inline: 12px; }
+  .history-controls .search { max-width: 100%; }
+}
+@media (max-width: 420px) {
+  .interview-row.reviewed-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .reviewed-row .rating-dots { grid-column: 2; grid-row: 2; padding-bottom: 2px; }
+  .reviewed-row .row-arrow { grid-column: 3; grid-row: 1 / 3; }
+  .history-controls { justify-content: flex-start; }
 }

@@ -23,27 +23,70 @@ function FitStatus({ assessment }: { assessment?: CompanyAssessment }) {
   return <span className={'fit-status fit-' + level}>{labels[level]}</span>
 }
 
-export function CompanyComparison({ companies, context }: { companies: Company[]; context: CareerContext }) {
+const segments = { supported: 3, partial: 2, concern: 1, blocked: 0 }
+const horizons = [
+  { key: 'current', label: 'Current priorities' },
+  { key: 'future', label: 'Future options' },
+  { key: 'unranked', label: 'Unranked' },
+] as const
+
+function FitCalibration({ assessment, benchmark }: { assessment?: CompanyAssessment; benchmark?: CompanyAssessment }) {
+  const level = assessment?.level ?? 'unknown'
+  const target = benchmark?.level ?? 'unknown'
+  return (
+    <span className={'fit-calibration calibration-' + level}>
+      <span className="calibration-scale" aria-hidden="true">
+        {[1, 2, 3].map((segment) => <i key={segment} data-filled={level !== 'unknown' && segment <= segments[level]} />)}
+        {target !== 'unknown' && <b data-target={segments[target]} />}
+      </span>
+      <span className="calibration-label">{labels[level]}</span>
+      {target !== 'unknown' && <span className="sr-only"> · Benchmark {labels[target]}</span>}
+    </span>
+  )
+}
+
+export function CompanyComparison({ companies, context, benchmark }: {
+  companies: Company[]; context: CareerContext; benchmark?: Company
+}) {
   const rubric = context.companyRubric ?? defaultCompanyRubric
   if (!companies.length) return <Empty>No companies match this view.</Empty>
   return (
-    <table className="company-comparison" role="table" aria-label="Company comparison">
-      <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Company</th>{rubric.map((item) => <th key={item.id} role="columnheader" scope="col">{item.label}</th>)}</tr></thead>
-      <tbody role="rowgroup">{companies.map((company) => (
-        <tr key={company.id} role="row">
-          <th role="rowheader" scope="row">
-            <a href={'#companies/company/' + company.id}>{company.name}</a>
-            <span className="industry-label">{company.industry}</span>
-          </th>
-          {rubric.map((dimension) => (
-            <td key={dimension.id} role="cell">
-              <span className="mobile-dimension" aria-hidden="true">{dimension.label}</span>
-              <FitStatus assessment={company.assessments?.[dimension.id]} />
-            </td>
-          ))}
-        </tr>
-      ))}</tbody>
-    </table>
+    <>
+      <p className="comparison-key">Ranks reflect your priorities. {benchmark && <>The vertical tick marks <strong>{benchmark.name}</strong> as the reference for each assessed dimension.</>}</p>
+      <table className="company-comparison" role="table" aria-label="Company comparison">
+        <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Company / rank</th>{rubric.map((item) => <th key={item.id} role="columnheader" scope="col">{item.label}</th>)}</tr></thead>
+        {horizons.map(({ key, label }) => {
+          const group = companies.filter((company) => (company.priority?.horizon ?? 'unranked') === key)
+            .sort((a, b) => (a.priority?.rank ?? 0) - (b.priority?.rank ?? 0))
+          if (!group.length) return null
+          return (
+            <tbody role="rowgroup" key={key}>
+              <tr role="row" className="company-horizon"><th role="rowheader" scope="rowgroup" colSpan={4}>{label}</th></tr>
+              {group.map((company) => (
+                <tr key={company.id} role="row" className={company.benchmark ? 'benchmark-row' : undefined}>
+                  <th role="rowheader" scope="row">
+                    <div className="company-name-cell">
+                      {company.priority && <span className="company-rank" aria-label={'Rank ' + company.priority.rank}>#{company.priority.rank}</span>}
+                      <span>
+                        <a href={'#companies/company/' + company.id}>{company.name}</a>
+                        {company.benchmark && <span className="benchmark-label">Benchmark</span>}
+                        <span className="industry-label">{company.industry}</span>
+                      </span>
+                    </div>
+                  </th>
+                  {rubric.map((dimension) => (
+                    <td key={dimension.id} role="cell">
+                      <span className="mobile-dimension" aria-hidden="true">{dimension.label}</span>
+                      <FitCalibration assessment={company.assessments?.[dimension.id]} benchmark={benchmark?.assessments?.[dimension.id]} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          )
+        })}
+      </table>
+    </>
   )
 }
 
@@ -64,6 +107,11 @@ export function CompanyFit({ company, context, date, onSave }: {
 
   return (
     <Panel title="Company fit" className="company-fit">
+      {(company.priority || company.benchmark) && <div className="assessment-body priority-summary">
+        <strong>{[company.priority && (company.priority.horizon === 'current' ? 'Current priorities' : 'Future options') + ' · #' + company.priority.rank,
+          company.benchmark && 'Benchmark'].filter(Boolean).join(' · ')}</strong>
+        {company.priority && <p>{company.priority.reason}</p>}
+      </div>}
       <ul className="company-dimensions">
         {rubric.map((dimension) => {
           const assessment = company.assessments?.[dimension.id]

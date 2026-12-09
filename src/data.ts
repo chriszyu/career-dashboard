@@ -40,11 +40,13 @@ export const applicationSchema = record.extend({
   decision: z.object({ kind: z.enum(decisionKinds), date: day.optional() }).optional(),
 })
 
+export const warmthSchema = z.number().int().min(1).max(5)
 const person = record.extend({
   name: text,
   role: text,
   companyId: id.optional(),
   connection: text,
+  warmth: warmthSchema.optional(),
   channel: text,
   notes: text.optional(),
 })
@@ -108,6 +110,11 @@ const marketPulse = z.object({
     value: z.number().int().nonnegative(),
     coverage: z.enum(['complete', 'partial']),
   })).default([]),
+  budgetSignals: z.array(z.object({
+    month: z.number().int().min(1).max(12),
+    direction: z.enum(['higher', 'typical', 'lower']),
+    reason: text.max(240),
+  })).max(12).default([]),
   outlook: z.object({ summary: text.max(240), basis: text.max(400), asOf: day, through: day }).optional(),
 })
 
@@ -133,6 +140,12 @@ export const recordsSchema = z.object({
     summary: text,
     reapplyPolicy: reapplyPolicy.optional(),
     assessments: companyAssessments.optional(),
+    priority: z.object({
+      horizon: z.enum(['current', 'future']),
+      rank: z.number().int().positive(),
+      reason: text.max(240),
+    }).optional(),
+    benchmark: z.boolean().optional(),
   })),
   people: z.array(person),
   opportunities: z.array(record.extend({
@@ -175,6 +188,7 @@ export const editsSchema = z.object({
   applications: z.array(applicationSchema).default([]),
   interviewReviews: z.record(id, interviewReview).default({}),
   companyAssessments: z.record(id, companyAssessments).default({}),
+  warmthByPerson: z.record(id, warmthSchema.nullable()).default({}),
 })
 
 export type CareerContext = z.infer<typeof contextSchema>
@@ -226,9 +240,14 @@ export function parseWorkspace(rawContext: unknown, rawRecords: unknown) {
 
   checkUnique(context.interviewGates, 'context.json interviewGates')
   checkUnique(context.stages, 'context.json stages')
+  checkUnique(records.companies.flatMap(({ priority }) => priority ? [{ id: priority.horizon + '-' + priority.rank }] : []), 'company priority ranks by horizon')
+  if (records.companies.filter((company) => company.benchmark).length > 1) {
+    throw new Error('Use one company as the benchmark.')
+  }
   if (context.companyRubric) checkUnique(context.companyRubric, 'context.json companyRubric')
   const market = records.marketPulse
   if (market) {
+    checkUnique(market.budgetSignals.map(({ month }) => ({ id: String(month) })), 'records.json marketPulse budget months')
     checkUnique(market.observations.map(({ month }) => ({ id: month })), 'records.json marketPulse months')
     for (const observation of market.observations) {
       const observedMonth = observation.observedOn.slice(0, 7)
@@ -355,7 +374,7 @@ export function anchorRecords(records: Records, anchorDate: string): Records {
 }
 
 export function emptyEdits(): Edits {
-  return { anchorDate: today(), stageByOpportunity: {}, interactions: [], followUps: [], applications: [], interviewReviews: {}, companyAssessments: {} }
+  return { anchorDate: today(), stageByOpportunity: {}, interactions: [], followUps: [], applications: [], interviewReviews: {}, companyAssessments: {}, warmthByPerson: {} }
 }
 
 export function applyEdits(workspace: Workspace, edits: Edits, demo: boolean): Records {
@@ -392,6 +411,9 @@ export function applyEdits(workspace: Workspace, edits: Edits, demo: boolean): R
       ...item,
       assessments: { ...item.assessments, ...edits.companyAssessments[item.id] },
     })),
+    people: records.people.map((person) => Object.hasOwn(edits.warmthByPerson, person.id)
+      ? { ...person, warmth: edits.warmthByPerson[person.id] ?? undefined }
+      : person),
     interactions: [...records.interactions, ...interactions],
     followUps: [...followUps.values()],
   }

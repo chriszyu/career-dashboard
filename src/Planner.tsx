@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { CalendarDays } from 'lucide-react'
 import { Empty, MoreLink, Panel } from './controls'
 import { addMonths, availableDeadlines, reapplyTiming } from './career'
 import { formatDay, shiftDay, upcomingInterview } from './data'
 import type { Model } from './views'
+import { hiringOutlook, MarketEvidence } from './MarketPulse'
 
 type PlanEvent = {
   id: string
@@ -20,9 +21,10 @@ const categories = { outreach: 'Outreach', preparation: 'Preparation', research:
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 export function plannerWindow(date: string) {
-  const first = addMonths(date.slice(0, 7) + '-01', 1)
-  const months = Array.from({ length: 6 }, (_, index) => addMonths(first, index))
-  return { first, months, last: shiftDay(addMonths(first, 6), -1) }
+  const last = shiftDay(addMonths(date, 6), -1)
+  const months = Array.from({ length: 7 }, (_, index) => addMonths(date.slice(0, 7) + '-01', index))
+    .filter((month) => month <= last)
+  return { first: date, months, last }
 }
 
 function eventsFor(model: Model): PlanEvent[] {
@@ -69,8 +71,8 @@ function inRange(date: string, event: PlanEvent) {
   return event.start <= date && event.end >= date
 }
 
-function eventDates(event: PlanEvent) {
-  return event.start === event.end ? formatDay(event.start) : formatDay(event.start) + ' – ' + formatDay(event.end)
+function eventDates(start: string, end: string) {
+  return start === end ? formatDay(start) : formatDay(start) + ' – ' + formatDay(end)
 }
 
 export function Planner({ model }: { model: Model }) {
@@ -79,6 +81,9 @@ export function Planner({ model }: { model: Model }) {
   const [selection, setSelection] = useState<{ date: string } | { eventId: string } | null>(null)
   const [focusDay, setFocusDay] = useState(first)
   const calendar = useRef<HTMLDivElement>(null)
+  const [outlookMonth, setOutlookMonth] = useState(months[0])
+  const outlookId = useId()
+  const keyboardHelpId = useId()
   const selectedDate = selection && 'date' in selection ? selection.date : undefined
   const selectedEvent = selection && 'eventId' in selection ? events.find((event) => event.id === selection.eventId) : undefined
   const shown = selectedDate ? events.filter((event) => inRange(selectedDate, event)) : events
@@ -101,35 +106,50 @@ export function Planner({ model }: { model: Model }) {
   }
 
   return (
-    <Panel title="Six-month plan" action={<span className="panel-meta">{formatDay(first, { month: 'short', year: 'numeric' })} – {formatDay(last, { month: 'short', year: 'numeric' })}</span>}>
-      <p className="scroll-hint">Scroll for all six months.</p>
-      <div className="planner-months" ref={calendar}>
-        {months.map((month) => {
-          const weekday = new Date(month).getUTCDay()
-          const length = Number(shiftDay(addMonths(month, 1), -1).slice(-2))
-          const label = formatDay(month, { month: 'short', year: 'numeric' })
-          return (
-            <section key={month} className="planner-month" aria-label={label}>
-              <h3>{label}</h3>
-              <div className="day-grid">
-                {weekdays.map((day) => <span key={day} className="weekday" aria-hidden="true">{day.slice(0, 1)}</span>)}
-                {Array.from({ length: weekday }, (_, index) => <span key={'blank-' + index} />)}
-                {Array.from({ length }, (_, index) => {
-                  const date = shiftDay(month, index)
-                  const count = events.filter((item) => inRange(date, item)).length
-                  const pressed = selectedDate === date || !!selectedEvent && inRange(date, selectedEvent)
-                  return (
-                    <button type="button" key={date} data-day={date} tabIndex={date === focusDay ? 0 : -1}
-                      className={count ? 'has-event' : undefined} aria-pressed={pressed}
-                      aria-label={formatDay(date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + (count ? ', ' + count + (count === 1 ? ' event' : ' events') : '')}
-                      onFocus={() => setFocusDay(date)} onKeyDown={(event) => moveFocus(event, date)}
-                      onClick={() => setSelection(selectedDate === date ? null : { date })}>{index + 1}</button>
-                  )
-                })}
-              </div>
-            </section>
-          )
-        })}
+    <Panel title="Six-month plan" action={<span className="panel-meta">{formatDay(first, { month: 'short', day: 'numeric', year: 'numeric' })} – {formatDay(last, { month: 'short', day: 'numeric', year: 'numeric' })}</span>}>
+      <div className="planner-calendar" data-month-count={months.length}>
+        <p className="planner-scroll-hint">Scroll to see the full plan.</p>
+        <p id={keyboardHelpId} className="sr-only">Use arrow keys to move between dates, or Page Up and Page Down to change months.</p>
+        <div className="planner-months" ref={calendar}>
+          {months.map((month) => {
+            const weekday = new Date(month).getUTCDay()
+            const length = Number(shiftDay(addMonths(month, 1), -1).slice(-2))
+            const outlook = hiringOutlook(model.records.marketPulse, month, model.date)
+            const label = formatDay(month, { month: 'short', year: 'numeric' })
+            return (
+              <section key={month} className="planner-month" aria-label={label}>
+                <h3>{label}</h3>
+                <button type="button" className={'season-signal season-' + outlook.direction} aria-pressed={outlookMonth === month}
+                  aria-controls={outlookId} aria-label={label + ' hiring outlook · ' + outlook.label}
+                  onClick={() => setOutlookMonth(month)}>{outlook.label}</button>
+                <div className="day-grid">
+                  {weekdays.map((day) => <span key={day} className="weekday" aria-hidden="true">{day.slice(0, 1)}</span>)}
+                  {Array.from({ length: weekday }, (_, index) => <span key={'blank-' + index} />)}
+                  {Array.from({ length }, (_, index) => {
+                    const date = shiftDay(month, index)
+                    if (date < first || date > last) return <span key={date} aria-hidden="true" />
+                    const count = events.filter((item) => inRange(date, item)).length
+                    const pressed = selectedDate === date || !!selectedEvent && inRange(date, selectedEvent)
+                    return (
+                      <button type="button" key={date} data-day={date} tabIndex={date === focusDay ? 0 : -1}
+                        aria-describedby={date === focusDay ? keyboardHelpId : undefined}
+                        className={count ? 'has-event' : undefined} aria-pressed={pressed} aria-current={date === first ? 'date' : undefined}
+                        aria-label={formatDay(date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + (count ? ', ' + count + (count === 1 ? ' event' : ' events') : '')}
+                        onFocus={() => setFocusDay(date)} onKeyDown={(event) => moveFocus(event, date)}
+                        onClick={() => {
+                          setSelection(selectedDate === date ? null : { date })
+                          setOutlookMonth(month)
+                        }}>{index + 1}</button>
+                    )
+                  })}
+                </div>
+              </section>
+            )
+          })}
+        </div>
+      </div>
+      <div id={outlookId}>
+        <MarketEvidence series={model.records.marketPulse} date={model.date} month={outlookMonth} />
       </div>
       <div className="planner-agenda">
         <div className="agenda-heading">
@@ -147,10 +167,14 @@ export function Planner({ model }: { model: Model }) {
                 onClick={() => setSelection(selectedEvent?.id === item.id ? null : { eventId: item.id })}>
                 <CalendarDays size={17} aria-hidden="true" />
                 <span className="row-text"><strong>{item.title}</strong><span>{item.kind}</span></span>
-                <span className="agenda-date">{eventDates(item)}</span>
+                <span className="agenda-date">{eventDates(item.start < first ? first : item.start, item.end > last ? last : item.end)}</span>
               </button>
               {selectedEvent?.id === item.id && (
-                <div className="agenda-reason"><p>{item.reason}</p>{item.link && <MoreLink href={item.link}>Open record</MoreLink>}</div>
+                <div className="agenda-reason">
+                  <p>{item.reason}</p>
+                  {(item.start < first || item.end > last) && <p className="panel-meta">Full window · {eventDates(item.start, item.end)}</p>}
+                  {item.link && <MoreLink href={item.link}>Open record</MoreLink>}
+                </div>
               )}
             </li>
           ))}
@@ -159,7 +183,7 @@ export function Planner({ model }: { model: Model }) {
       <p className="sr-only" role="status">{selectedDate ? shown.length + ' agenda items on ' + formatDay(selectedDate) : 'Full agenda shown.'}</p>
       <details className="evidence-note">
         <summary>Why these dates?</summary>
-        <p>The plan covers the next six full calendar months. Suggested windows are time set aside for outreach, practice, or research. Scheduled interviews, confirmed deadlines, and policy review dates come from their records. Check hiring plans and open roles with the employer.</p>
+        <p>The plan covers six months from today. The first and last calendar tiles can be partial months. Suggested windows are time set aside for outreach, practice, or research. Scheduled interviews, confirmed deadlines, and policy review dates come from their records. Check hiring plans and open roles with the employer.</p>
         <p>Use arrow keys to move between dates, or Page Up and Page Down to change months.</p>
       </details>
     </Panel>

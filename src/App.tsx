@@ -17,6 +17,13 @@ const nav = [
   { id: 'companies', title: 'Companies', icon: Building2 },
 ] as const
 
+const selectedIcons = {
+  home: 'M3 3h8v11H3z M13 3h8v6h-8z M3 16h8v5H3z M13 11h8v10h-8z',
+  network: 'M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2zm15-8a4 4 0 0 0-1-8 6 6 0 0 1 1 8zm1 8v-2a7 7 0 0 0-2-5h1a5 5 0 0 1 5 5v2z',
+  pipeline: 'M8 5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2h3a2 2 0 0 1 2 2v3h-8v-1h-2v1H3V9a2 2 0 0 1 2-2h3zm2 0v2h4V5z M3 14h8v1h2v-1h8v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  companies: 'M7 3h10v18h-4v-4h-2v4H7zm2 3v2h2V6zm4 0v2h2V6zm-4 4v2h2v-2zm4 0v2h2v-2z M3 10h2v11H3z M19 8h2v13h-2z',
+}
+
 function hash() {
   return window.location.hash.slice(1) || 'home'
 }
@@ -26,6 +33,7 @@ export function App({ workspace, workspaceId }: { workspace: Workspace; workspac
   const key = 'career-dashboard:v1:' + (workspaceId ?? 'demo')
   const { edits, storageAvailable, commit } = useWorkspaceEdits(key)
   const [route, setRoute] = useState(hash)
+  const [date, setDate] = useState(today)
   const [resetOpen, setResetOpen] = useState(false)
   const [announcement, setAnnouncement] = useState<{ text: string; id: number } | null>(null)
   const announcementId = useRef(0)
@@ -38,8 +46,20 @@ export function App({ workspace, workspaceId }: { workspace: Workspace; workspac
     stages: workspace.stages,
     records,
     index: indexRecords(records),
-    date: today(),
-  }), [workspace, records])
+    date,
+  }), [workspace, records, date])
+
+  useEffect(() => {
+    const nextDay = new Date()
+    nextDay.setHours(24, 0, 0, 0)
+    const refresh = () => setDate(today())
+    const timer = window.setTimeout(refresh, Math.max(0, nextDay.getTime() - Date.now()))
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [date])
 
   useEffect(() => {
     function changeRoute() {
@@ -78,6 +98,14 @@ export function App({ workspace, workspaceId }: { workspace: Workspace; workspac
         followUps: [...previous.followUps.filter((entry) => entry.id !== item.id), { ...current, completed }],
       }
     })
+  }
+
+  function rateWarmth(personId: string, value: number | null) {
+    commit((previous) => ({
+      ...previous,
+      warmthByPerson: { ...previous.warmthByPerson, [personId]: value },
+    }))
+    announce(value === null ? 'Relationship warmth cleared.' : 'Relationship warmth saved.')
   }
 
   function logConversation(personId: string, note: string, date: string) {
@@ -168,7 +196,7 @@ export function App({ workspace, workspaceId }: { workspace: Workspace; workspac
       const person = kind === 'person' && id !== undefined ? model.index.people.get(id) : undefined
       if (person) {
         return <PersonDetail person={person} model={model} onToggle={toggleFollowUp}
-          onLog={logConversation} onSchedule={scheduleFollowUp} />
+          onLog={logConversation} onSchedule={scheduleFollowUp} onWarmth={rateWarmth} />
       }
     }
     if (area === 'companies') {
@@ -214,7 +242,9 @@ export function App({ workspace, workspaceId }: { workspace: Workspace; workspac
         <nav className="navigation" aria-label="Workspace">
           {nav.map(({ id: navId, title, icon: Icon }) => (
             <a key={navId} href={'#' + navId} aria-current={workspaceNav?.id === navId ? 'page' : undefined}>
-              <span className="nav-icon"><Icon size={19} aria-hidden="true" /></span><span>{title}</span>
+              <span className="nav-icon">{workspaceNav?.id === navId
+                ? <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d={selectedIcons[navId]} /></svg>
+                : <Icon size={19} aria-hidden="true" />}</span><span>{title}</span>
             </a>
           ))}
         </nav>
