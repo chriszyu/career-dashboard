@@ -11,15 +11,17 @@ https://github.com/user-attachments/assets/fa87fee3-891e-4e81-a81a-dbe1d4f0b5cc
 
 A good conversation can matter months before there’s a role to apply for. By then, the context for following up can be scattered across inboxes, notes, and calendars. Career Dashboard gives those relationships a place of their own. If an introduction leads to an opportunity, you can link the two and keep the conversation going after the role closes.
 
-## Try it in two minutes
+## Try it in two minutes 
 
-You’re Jules, a product designer. Everyone and everything in the demo is fictional.
+**[View Demo Dashboard](https://chriszyu.github.io/career-dashboard/)**
+
+You’re Jules, a product designer. Everyone and everything in the demo is fictional. 
 
 1. On **Overview**, open **Thank Rowan for the introduction** under **Keep in touch**. Read Rowan’s introduction and use **Log conversation** to record that you thanked them.
 2. Complete the original follow-up. Choose **Schedule follow-up**, enter “Send Rowan a portfolio update,” and pick a date. Return to **Overview** to see it under **Keep in touch**.
 3. To follow the introduction to a job, open **Rowan Ellis → Fieldline Studio → Staff Product Designer** and change the role’s stage to **Closed**. Open Rowan again to see the conversation and follow-up.
 
-Your changes stay in this browser. Use **Reset demo** to restore the sample workspace.
+Your changes stay in this browser. Use **Reset demo** to restore the sample workspace. 
 
 ### Explore what else it can do
 
