@@ -47,7 +47,8 @@ test('loads a Customer Success workspace from outside the repository', async ({ 
     await expect(page.getByText('Local workspace', { exact: true })).toBeVisible()
     await expect(page.getByText('Emery Spencer · Customer Success', { exact: true })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Upcoming interviews' }).getByText('Application deadlines')).toHaveCount(0)
-    await expect(page.getByRole('region', { name: 'Market pulse' })).toContainText('No market observations')
+    await page.getByText('Market evidence and method', { exact: true }).click()
+    await expect(page.getByRole('region', { name: 'Market pulse' }).getByText('No market observations in this workspace.')).toBeVisible()
     await expect(page.getByRole('link', { name: /Customer Success Lead.*Panel conversation/ })).toBeVisible()
     await page.goto(origin + '/#companies/company/fieldline')
     await expect(page.getByText('Renewal ownership · Portfolio size')).toBeVisible()
@@ -62,11 +63,12 @@ test('loads a Customer Success workspace from outside the repository', async ({ 
 
     await writeFile(recordsPath, JSON.stringify({
       ...replacement,
-      marketPulse: { ...marketPulse, observations: marketPulse.observations.filter((_, index) => index !== 1) },
+      marketPulse: { ...marketPulse, observations: marketPulse.observations.filter((item) => item.month === '2026-09' || item.month === '2026-11') },
     }))
     await page.goto(origin + '/#home')
     await page.reload()
-    await expect(page.getByRole('region', { name: 'Market pulse' })).toContainText('two consecutive complete months')
+    await page.getByText('Market evidence and method', { exact: true }).click()
+    await expect(page.getByRole('region', { name: 'Market pulse' }).getByText(/two consecutive complete months/)).toBeVisible()
 
     await page.setViewportSize({ width: 320, height: 800 })
     await page.goto(origin + '/#pipeline/opportunity/staff-fieldline')

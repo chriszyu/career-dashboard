@@ -2,8 +2,8 @@ import { useId, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { Split } from 'lucide-react'
 import { Empty, Panel, SelectControl } from './controls'
-import { buildFunnel, compareSources, layoutFunnel } from './funnel-model'
-import type { FunnelSelection } from './funnel-model'
+import { compareSources, layoutFunnel } from './funnel-model'
+import type { buildFunnel, FunnelSelection } from './funnel-model'
 import type { Model } from './views'
 
 function lineBreak(label: string) {
@@ -19,8 +19,9 @@ function lineBreak(label: string) {
   return lines
 }
 
-export function Funnel({ model, selection, onSelect }: {
+export function Funnel({ model, funnel, selection, onSelect }: {
   model: Model
+  funnel: ReturnType<typeof buildFunnel>
   selection: FunnelSelection | null
   onSelect: (value: FunnelSelection | null) => void
 }) {
@@ -31,10 +32,6 @@ export function Funnel({ model, selection, onSelect }: {
   const gates = model.context.interviewGates
   const [milestoneId, setMilestoneId] = useState(gates[1]?.id ?? gates[0]?.id ?? '')
   const milestone = gates.find((gate) => gate.id === milestoneId)
-  const funnel = buildFunnel(applications, gates, (application) => {
-    const activity = model.index.opportunities.get(application.opportunityId)!
-    return model.stages.get(activity.stageId)?.group === 'closed'
-  })
   const sources = compareSources(funnel, milestoneId)
   const layout = layoutFunnel(funnel, applications.length)
   const biggest = funnel.metrics.filter((entry) => entry.rejected).toSorted((a, b) => b.rejected - a.rejected)

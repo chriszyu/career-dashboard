@@ -24,10 +24,10 @@ Your changes stay in this browser. Use **Reset demo** to restore the sample work
 
 ### Explore what else it can do
 
-- **Plan the next six months.** In **Overview**, pick a date or agenda item in **Six-month plan**. Open a reapplication reminder to see the earlier decision and the policy behind the timing. **Market pulse** shows sample posting counts and a qualitative outlook.
-- **Find where applications stall.** In **Pipeline → Application history**, select a gate in the Sankey to see applications that reached it. Use **Performance by source** to compare referrals, cold applications, and recruiter or hiring-team outreach.
+- **Plan the next six months.** In **Overview**, pick a date or agenda item in **Six-month plan**, which starts today. Select a monthly hiring outlook to see its budget assumption and historical evidence. Open a reapplication reminder to see the earlier decision and the policy behind the timing.
+- **Find where applications stall.** In **Pipeline → Application history**, select a gate in the Sankey to see applications that reached it. Use **Performance by source** to compare referrals, cold applications, and recruiter or hiring-team outreach. Search the application history by company or role.
 - **Practice for a round.** In **Pipeline → Interviews**, open **Initial recruiter conversation**, confirm it happened, and save a debrief with one thing to practice. Open **Hiring manager chat** to see how an earlier comparable round can inform preparation.
-- **Compare companies.** Open **Companies** to compare Fieldline Studio and Paper Current across three dimensions. Open a company to see the evidence behind its assessments.
+- **Compare companies.** Open **Companies** to compare ranked companies across three dimensions and use Fieldline Studio as the fictional benchmark. Open a company to see the evidence behind its assessments.
 
 ## Run locally
 

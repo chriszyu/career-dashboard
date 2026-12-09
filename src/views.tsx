@@ -4,9 +4,9 @@ import {
   ClipboardList, Clock3, MessageCircle, Plus, Search, UsersRound,
 } from 'lucide-react'
 import {
-  Avatar, BackLink, CompleteButton, Empty, MoreLink, PageHeading, Panel, PersonEditor, SelectControl,
+  Avatar, BackLink, CompleteButton, Empty, MoreLink, PageHeading, Panel, PersonEditor, RatingDots, SelectControl,
 } from './controls'
-import { availableDeadlines } from './career'
+import { applicationOutcome, availableDeadlines, sortedGates } from './career'
 import { ApplicationList, ApplicationTiming, RecordApplication } from './applications'
 import { Funnel } from './Funnel'
 import { Planner } from './Planner'
@@ -14,9 +14,9 @@ import { InterviewReviewPanel, comparableDebrief } from './Interviews'
 import type { SaveInterviewReview } from './Interviews'
 import { CompanyComparison, CompanyFit } from './CompanyFit'
 import type { SaveCompanyAssessment } from './CompanyFit'
-import { MarketPulse } from './MarketPulse'
+import { buildFunnel } from './funnel-model'
 import type { FunnelSelection } from './funnel-model'
-import { formatDay, indexRecords, shiftDay, today, upcomingInterview } from './data'
+import { applicationSourceLabels, formatDay, indexRecords, shiftDay, today, upcomingInterview } from './data'
 import type { Application, Interview, Opportunity, Person, Records, Workspace } from './data'
 
 export type Model = {
@@ -32,6 +32,7 @@ type FollowUp = Records['followUps'][number]
 const personUrl = (id: string) => '#network/person/' + id
 const companyUrl = (id: string) => '#companies/company/' + id
 const opportunityUrl = (id: string) => '#pipeline/opportunity/' + id
+const warmthLabels = ['New contact', 'Acquainted', 'Two-way connection', 'Warm relationship', 'Trusted relationship']
 const interviewUrl = (id: string) => '#pipeline/interview/' + id
 
 function matches(search: string, ...values: (string | undefined)[]) {
@@ -107,9 +108,11 @@ function InterviewList({ interviews, model, reviews = false, empty = 'No intervi
         const opportunity = model.index.opportunities.get(application.opportunityId)!
         const upcoming = reviews && upcomingInterview(item, model.date)
         const comparable = upcoming && comparableDebrief(item, model.records.interviews, model.date)
+        const ratings = Object.values(item.debrief?.ratings ?? {})
+        const score = ratings.length ? Math.round(2 * ratings.reduce((sum, value) => sum + value, 0) / ratings.length - 1) : undefined
         return (
           <li key={item.id}>
-            <a className="record-row interview-row" href={interviewUrl(item.id)}>
+            <a className={'record-row interview-row' + (reviews && item.debrief ? ' reviewed-row' : '')} href={interviewUrl(item.id)}>
               <DateTile date={item.date} />
               <span className="row-text">
                 <strong>{item.title}</strong>
@@ -119,6 +122,9 @@ function InterviewList({ interviews, model, reviews = false, empty = 'No intervi
                   <span className="review-row-note">{item.debrief ? 'Practice next · ' + item.debrief.practiceAction : item.status === 'held' ? 'Ready to debrief' : 'Attendance unconfirmed'}</span>
                 )}
               </span>
+              {reviews && item.debrief && <RatingDots value={score}
+                label={score ? 'Self-review ' + score + ' of 5 · ' + ratings.length + ' of 3 dimensions rated' : 'No dimensions rated'}
+                caption={score ? 'Self-review ' + score + '/5' + (ratings.length < 3 ? ' · ' + ratings.length + ' rated' : '') : 'Unrated'} />}
               <ChevronRight size={16} className="row-arrow" aria-hidden="true" />
             </a>
           </li>
@@ -164,7 +170,7 @@ function FollowUpList({ items, model, withPerson, onToggle }: {
   )
 }
 
-function PeopleList({ people, model }: { people: Person[]; model: Model }) {
+function PeopleList({ people, model, showWarmth = false }: { people: Person[]; model: Model; showWarmth?: boolean }) {
   if (people.length === 0) return <Empty>No people match this view.</Empty>
   return (
     <ul className="row-list">
@@ -176,10 +182,13 @@ function PeopleList({ people, model }: { people: Person[]; model: Model }) {
           .sort().at(-1)
         return (
           <li key={person.id}>
-            <a href={personUrl(person.id)} className="record-row people-row">
+            <a href={personUrl(person.id)} className={'record-row people-row' + (showWarmth ? ' warmth-row' : '')}>
               <Avatar id={person.id} name={person.name} />
               <span className="row-text"><strong>{person.name}</strong><span>{[person.role, company?.name].filter(Boolean).join(' · ')}</span></span>
               <span className="row-source">{last ? 'Last spoke ' + formatDay(last) : 'No conversation logged'}</span>
+              {showWarmth && <RatingDots value={person.warmth}
+                label={person.warmth ? 'Warmth ' + person.warmth + ' of 5 · ' + warmthLabels[person.warmth - 1] : 'Warmth unrated'}
+                caption={person.warmth ? warmthLabels[person.warmth - 1] : 'Unrated'} />}
               <span className="badge neutral">{person.connection}</span>
               <ChevronRight size={16} className="row-arrow" aria-hidden="true" />
             </a>
@@ -244,10 +253,7 @@ export function Home({ model, onToggle }: { model: Model; onToggle: (item: Follo
           <div className="panel-footer"><MoreLink href="#pipeline/interviews">View interviews</MoreLink></div>
         </Panel>
       </div>
-      <div className="overview-plan stack">
-        <Planner model={model} />
-        <MarketPulse series={records.marketPulse} date={date} />
-      </div>
+      <div className="overview-plan"><Planner key={date} model={model} /></div>
       <Panel title="Open opportunities" action={<MoreLink href="#pipeline">View pipeline</MoreLink>}>
         <OpportunityList opportunities={open.slice(0, 5)} model={model} />
       </Panel>
@@ -265,18 +271,19 @@ export function Network({ model }: { model: Model }) {
         Professional relationships, conversations, and follow-ups.
       </PageHeading>
       <Panel title="People" action={<span className="count-label" role="status">{shown.length} shown</span>}>
-        <PeopleList model={model} people={shown} />
+        <PeopleList model={model} people={shown} showWarmth />
       </Panel>
     </>
   )
 }
 
-export function PersonDetail({ person, model, onLog, onSchedule, onToggle }: {
+export function PersonDetail({ person, model, onLog, onSchedule, onToggle, onWarmth }: {
   person: Person
   model: Model
   onLog: (personId: string, note: string, date: string) => void
   onSchedule: (personId: string, title: string, date: string) => void
   onToggle: (item: FollowUp) => void
+  onWarmth: (personId: string, value: number | null) => void
 }) {
   const [editor, setEditor] = useState<'conversation' | 'followUp' | null>(null)
   const company = person.companyId ? model.index.companies.get(person.companyId) : undefined
@@ -317,6 +324,16 @@ export function PersonDetail({ person, model, onLog, onSchedule, onToggle }: {
           <dl className="facts">
             <div><dt>How you know each other</dt><dd>{person.connection}</dd></div>
             <div><dt>Contact channel</dt><dd>{person.channel}</dd></div>
+            <div>
+              <dt><label htmlFor="person-warmth">Relationship warmth</label></dt>
+              <dd><SelectControl id="person-warmth" value={person.warmth ?? ''} onChange={(event) => {
+                const value = event.target.value
+                onWarmth(person.id, value ? Number(value) : null)
+              }}>
+                <option value="">Unrated</option>
+                {warmthLabels.map((label, index) => <option key={label} value={index + 1}>{index + 1} · {label}</option>)}
+              </SelectControl></dd>
+            </div>
           </dl>
           {person.notes && <p className="panel-copy">{person.notes}</p>}
         </Panel>
@@ -344,12 +361,26 @@ export type PipelineView = 'opportunities' | 'interviews' | 'applications'
 export function Pipeline({ model, view }: { model: Model; view: PipelineView }) {
   const [search, setSearch] = useState('')
   const [stage, setStage] = useState('')
-  const [selection, setSelection] = useState<FunnelSelection | null>(null)
+  const [historySearch, setHistorySearch] = useState('')
+  const [selectedPath, setSelectedPath] = useState<Pick<FunnelSelection, 'id' | 'label'> | null>(null)
   const { records, index } = model
   const shown = records.opportunities.filter((item) => (
     (stage === '' || item.stageId === stage) && matches(search, item.title, index.companies.get(item.companyId)?.name, item.source)
   ))
+  const funnel = view === 'applications' ? buildFunnel(records.applications, model.context.interviewGates, (application) => {
+    const item = index.opportunities.get(application.opportunityId)!
+    return model.stages.get(item.stageId)?.group === 'closed'
+  }) : null
+  const path = funnel?.nodes.find(({ id }) => id === selectedPath?.id) ?? funnel?.flows.find(({ id }) => id === selectedPath?.id)
+  const selection = selectedPath && { ...selectedPath, applicationIds: path?.applicationIds ?? [] }
   const selected = selection ? records.applications.filter((item) => selection.applicationIds.includes(item.id)) : records.applications
+  const history = historySearch.trim() ? selected.filter((application) => {
+    const item = index.opportunities.get(application.opportunityId)!
+    const company = index.companies.get(item.companyId)
+    const gate = sortedGates(application, model.context.interviewGates).at(-1)
+    return matches(historySearch, item.title, company?.name, applicationSourceLabels[application.source ?? 'unrecorded'],
+      gate?.label, applicationOutcome(application, model.stages.get(item.stageId)?.group === 'closed'))
+  }) : selected
   const interviews = records.interviews.toSorted((left, right) => left.date.localeCompare(right.date))
   const activeInterviews = interviews.filter((item) => upcomingInterview(item, model.date))
   const previousInterviews = interviews.filter((item) => !upcomingInterview(item, model.date)).reverse()
@@ -389,11 +420,14 @@ export function Pipeline({ model, view }: { model: Model; view: PipelineView }) 
           )}
         </div>
       )}
-      {view === 'applications' && (
+      {funnel && (
         <div className="stack">
-          <Funnel model={model} selection={selection} onSelect={setSelection} />
-          <Panel title="Application history" action={selection ? <span className="panel-meta">{selection.label} · {selected.length} shown</span> : undefined}>
-            <ApplicationList model={model} applications={selected} />
+          <Funnel model={model} funnel={funnel} selection={selection} onSelect={setSelectedPath} />
+          <Panel title="Application history" action={<div className="array-controls history-controls">
+            {(selection || historySearch.trim()) && <span className="panel-meta" role="status">{selection && selection.label + ' · '}{history.length} shown</span>}
+            <SearchField label="Search application history" value={historySearch} onChange={setHistorySearch} />
+          </div>}>
+            <ApplicationList model={model} applications={history} />
           </Panel>
         </div>
       )}
@@ -479,7 +513,7 @@ export function Companies({ model }: { model: Model }) {
         Compare the companies you’re considering.
       </PageHeading>
       <Panel title="Company comparison" action={<span className="count-label" role="status">{shown.length} shown</span>}>
-        <CompanyComparison companies={shown} context={model.context} />
+        <CompanyComparison companies={shown} context={model.context} benchmark={model.records.companies.find((item) => item.benchmark)} />
       </Panel>
     </>
   )
