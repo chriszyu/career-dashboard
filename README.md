@@ -1,34 +1,24 @@
 # Career Dashboard
 
-An open-source dashboard for keeping up with the people, conversations, and follow-ups that move your career forward.
+An open-source dashboard for managing career relationships, tracking application funnels, reviewing interviews, and comparing companies.
 
 https://github.com/user-attachments/assets/fa87fee3-891e-4e81-a81a-dbe1d4f0b5cc
 
 **[View Demo Dashboard](https://chriszyu.github.io/career-dashboard/)** · [Use it for your field](#use-it-for-your-field) · [Contribute](CONTRIBUTING.md)
 
-
 ## The problem
 
-A good conversation can matter months before there’s a role to apply for. By then, the context for following up can be scattered across inboxes, notes, and calendars. Career Dashboard gives those relationships a place of their own. If an introduction leads to an opportunity, you can link the two and keep the conversation going after the role closes.
+Follow-ups, application outcomes, interview feedback, and company research often live in separate places. Career Dashboard brings them into one workspace so you can see who to contact, where your applications stall, and what to do next. Conversations and follow-ups stay with the relationship after a role closes.
 
-## Try it in two minutes 
+## Explore the dashboard
 
-**[View Demo Dashboard](https://chriszyu.github.io/career-dashboard/)**
+- **Track relationships.** In [Network](https://chriszyu.github.io/career-dashboard/#network), scan relationship warmth, open a contact’s conversation history, and schedule a follow-up. Upcoming follow-ups appear under **Keep in touch** on Overview.
+- **Compare application paths.** In [Application history](https://chriszyu.github.io/career-dashboard/#pipeline/applications), select a Sankey branch to see which applications reached a gate. Compare referrals, cold applications, and inbound outreach at the same milestone, or search the history by company or role.
+- **Review interview performance.** In [Interviews](https://chriszyu.github.io/career-dashboard/#pipeline/interviews), scan five-dot ratings and open a debrief to see which behaviors were rated and what to practice next.
+- **Rank companies.** In [Companies](https://chriszyu.github.io/career-dashboard/#companies), compare your current priorities and future options. Read the three evidence bars against the benchmark, then open a company to see what supports each assessment.
+- **Plan your next six months.** On [Overview](https://chriszyu.github.io/career-dashboard/#home), use the calendar arrows to browse months from today. Review upcoming deadlines, reapplication reminders, and each month’s hiring outlook.
 
-You’re Jules, a product designer. Everyone and everything in the demo is fictional. 
-
-1. On **Overview**, open **Thank Rowan for the introduction** under **Keep in touch**. Read Rowan’s introduction and use **Log conversation** to record that you thanked them.
-2. Complete the original follow-up. Choose **Schedule follow-up**, enter “Send Rowan a portfolio update,” and pick a date. Return to **Overview** to see it under **Keep in touch**.
-3. To follow the introduction to a job, open **Rowan Ellis → Fieldline Studio → Staff Product Designer** and change the role’s stage to **Closed**. Open Rowan again to see the conversation and follow-up.
-
-Your changes stay in this browser. Use **Reset demo** to restore the sample workspace. 
-
-### Explore what else it can do
-
-- **Plan the next six months.** In **Overview**, pick a date or agenda item in **Six-month plan**, which starts today. Select a monthly hiring outlook to see its budget assumption and historical evidence. Open a reapplication reminder to see the earlier decision and the policy behind the timing.
-- **Find where applications stall.** In **Pipeline → Application history**, select a gate in the Sankey to see applications that reached it. Use **Performance by source** to compare referrals, cold applications, and recruiter or hiring-team outreach. Search the application history by company or role.
-- **Practice for a round.** In **Pipeline → Interviews**, open **Initial recruiter conversation**, confirm it happened, and save a debrief with one thing to practice. Open **Hiring manager chat** to see how an earlier comparable round can inform preparation.
-- **Compare companies.** Open **Companies** to compare ranked companies across three dimensions and use Fieldline Studio as the fictional benchmark. Open a company to see the evidence behind its assessments.
+The Product Design demo uses fictional records. Changes stay in your browser. **Reset demo** restores the sample workspace.
 
 ## Run locally
 

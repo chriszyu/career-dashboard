@@ -185,10 +185,10 @@ function PeopleList({ people, model, showWarmth = false }: { people: Person[]; m
             <a href={personUrl(person.id)} className={'record-row people-row' + (showWarmth ? ' warmth-row' : '')}>
               <Avatar id={person.id} name={person.name} />
               <span className="row-text"><strong>{person.name}</strong><span>{[person.role, company?.name].filter(Boolean).join(' · ')}</span></span>
-              <span className="row-source">{last ? 'Last spoke ' + formatDay(last) : 'No conversation logged'}</span>
               {showWarmth && <RatingDots value={person.warmth}
                 label={person.warmth ? 'Warmth ' + person.warmth + ' of 5 · ' + warmthLabels[person.warmth - 1] : 'Warmth unrated'}
                 caption={person.warmth ? warmthLabels[person.warmth - 1] : 'Unrated'} />}
+              <span className="row-source">{last ? 'Last spoke ' + formatDay(last) : 'No conversation logged'}</span>
               <span className="badge neutral">{person.connection}</span>
               <ChevronRight size={16} className="row-arrow" aria-hidden="true" />
             </a>
