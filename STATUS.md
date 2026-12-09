@@ -16,8 +16,9 @@
 
 ## Verified published
 
-- [GitHub Pages](https://chriszyu.github.io/career-dashboard/) was deployed from `003d74f`. The [deployment](https://github.com/chriszyu/career-dashboard/actions/runs/48181639781) passed its build and publish jobs. Its artifact and all three live files match the audited fictional build.
-- Replayed the README’s Rowan walkthrough on live Pages in desktop Chrome and mobile emulation. In both, the conversation and new follow-up remained accessible after moving the linked opportunity to Closed. Confirmed the updated Interviews view and Market pulse on both viewports.
+- [GitHub Pages](https://chriszyu.github.io/career-dashboard/) was deployed from `1c5bef6`. The [deployment](https://github.com/chriszyu/career-dashboard/actions/runs/48198905545) passed its build and publish jobs. The downloaded artifact and all three live files matched the audited fictional build.
+- Smoke-tested live Chrome at 1440, 720, and 412 CSS pixels. Confirmed the date bounds, monthly historical evidence, day target sizes, five-dot ratings, filled navigation icon, company benchmark, and application history search.
+- The [pull request check](https://github.com/chriszyu/career-dashboard/actions/runs/48198752978) passed before merge.
 
 ## Pending
 
