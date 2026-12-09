@@ -1,5 +1,5 @@
-import { useId, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
+import type { FormEvent, RefObject } from 'react'
 import { Empty, Panel, SelectControl } from './controls'
 import { formatDay, interviewDebriefSchema, interviewDimensions, upcomingInterview } from './data'
 import type { Interview, InterviewDebrief, InterviewReview } from './data'
@@ -39,20 +39,29 @@ export function InterviewReviewPanel({ item, model, onSave }: {
   const confirmButton = useRef<HTMLButtonElement>(null)
   const cancelButton = useRef<HTMLButtonElement>(null)
   const restoreButton = useRef<HTMLButtonElement>(null)
+  const focusAfterUpdate = useRef<RefObject<HTMLButtonElement | null> | null>(null)
   const held = item.status === 'held'
   const upcoming = upcomingInterview(item, model.date)
   const future = item.date > model.date
   const comparable = upcoming ? comparableDebrief(item, model.records.interviews, model.date) : undefined
   const gate = model.context.interviewGates.find(({ id }) => id === item.gateId)
 
+  useLayoutEffect(() => {
+    const target = focusAfterUpdate.current?.current
+    if (target) {
+      target.focus()
+      focusAfterUpdate.current = null
+    }
+  }, [editing, item.status])
+
   function close() {
+    focusAfterUpdate.current = editButton
     setEditing(null)
-    requestAnimationFrame(() => editButton.current?.focus())
   }
 
   function cancelInterview() {
     onSave(item, { status: 'canceled' }, () => {
-      requestAnimationFrame(() => restoreButton.current?.focus())
+      focusAfterUpdate.current = restoreButton
     })
   }
 
@@ -63,7 +72,7 @@ export function InterviewReviewPanel({ item, model, onSave }: {
           <p>This interview was canceled.</p>
           <button ref={restoreButton} className="button" type="button"
             onClick={() => onSave(item, { status: 'scheduled' }, () => {
-              requestAnimationFrame(() => (future ? cancelButton : confirmButton).current?.focus())
+              focusAfterUpdate.current = future ? cancelButton : confirmButton
             })}>Restore interview</button>
         </div>
       </Panel>
