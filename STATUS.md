@@ -16,9 +16,9 @@
 
 ## Verified published
 
-- [GitHub Pages](https://chriszyu.github.io/career-dashboard/) was deployed from `1c5bef6`. The [deployment](https://github.com/chriszyu/career-dashboard/actions/runs/48198905545) passed its build and publish jobs. The downloaded artifact and all three live files matched the audited fictional build.
-- Smoke-tested live Chrome at 1440, 720, and 412 CSS pixels. Confirmed the date bounds, monthly historical evidence, day target sizes, five-dot ratings, filled navigation icon, company benchmark, and application history search.
-- The [pull request check](https://github.com/chriszyu/career-dashboard/actions/runs/48198752978) passed before merge.
+- [GitHub Pages](https://chriszyu.github.io/career-dashboard/) was deployed from `cd7f6f1`. The [deployment](https://github.com/chriszyu/career-dashboard/actions/runs/48206525239) passed, and the downloaded Pages artifact and all three live files matched the locally audited fictional build.
+- At 1440, 720, and 412 CSS pixels, verified carousel navigation without horizontal scrolling, warmth column order, four reviewed examples, and the original funnel count.
+- Verified the 54.6-second tour plays inline on GitHub. The public MP4 matches the reviewed original. The [pull request check](https://github.com/chriszyu/career-dashboard/actions/runs/48206362475) passed before merge.
 
 ## Pending
 
