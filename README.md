@@ -2,11 +2,10 @@
 
 An open-source dashboard for keeping up with the people, conversations, and follow-ups that move your career forward.
 
-**[Try the fictional Product Design demo](https://chriszyu.github.io/career-dashboard/)** · [Use it for your field](#use-it-for-your-field) · [Contribute](CONTRIBUTING.md)
-
-49-second walkthrough with on-screen captions.
-
 https://github.com/user-attachments/assets/fa87fee3-891e-4e81-a81a-dbe1d4f0b5cc
+
+**[View Demo Dashboard](https://chriszyu.github.io/career-dashboard/)** · [Use it for your field](#use-it-for-your-field) · [Contribute](CONTRIBUTING.md)
+
 
 ## The problem
 
