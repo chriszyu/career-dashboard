@@ -2,7 +2,7 @@
 
 An open-source dashboard for managing career relationships, tracking application funnels, reviewing interviews, and comparing companies.
 
-https://github.com/user-attachments/assets/fa87fee3-891e-4e81-a81a-dbe1d4f0b5cc
+https://github.com/user-attachments/assets/554e07d7-bfbb-4a61-9c31-1b97885c4e15
 
 **[View Demo Dashboard](https://chriszyu.github.io/career-dashboard/)** · [Use it for your field](#use-it-for-your-field) · [Contribute](CONTRIBUTING.md)
 
