@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 test('loads a Customer Success workspace from outside the repository', async ({ page }, testInfo) => {
@@ -86,4 +87,59 @@ test('loads a Customer Success workspace from outside the repository', async ({ 
     await exited
     await rm(workspace, { recursive: true })
   }
+})
+
+test('imports a self-serve JSON workspace in the browser, persists edits across reload, and returns to demo', async ({ page }, testInfo) => {
+  const context = JSON.parse(await readFile('fixtures/product-design/context.json', 'utf8')) as typeof import('../fixtures/product-design/context.json')
+  const records = JSON.parse(await readFile('fixtures/product-design/records.json', 'utf8')) as typeof import('../fixtures/product-design/records.json')
+  const bundle = {
+    context: { ...context, profileName: 'Taylor Brooks', discipline: 'Design Leadership' },
+    records,
+  }
+
+  await page.goto('./')
+  const trigger = page.getByRole('button', { name: /Fictional demo/ })
+  await trigger.click()
+  const dialog = page.getByRole('dialog', { name: 'Workspace' })
+  await expect(dialog).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('workspace-dialog.png'), fullPage: true })
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([])
+
+  // Reject malformed JSON without leaving the dialog.
+  await dialog.getByLabel('Import workspace JSON files').setInputFiles({
+    name: 'broken.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{bad'),
+  })
+  await expect(dialog.getByRole('alert')).toContainText('Could not parse broken.json')
+
+  // Import a valid bundle and verify it renders and survives edits + reload.
+  await dialog.getByLabel('Import workspace JSON files').setInputFiles({
+    name: 'taylor-career.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(bundle)),
+  })
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText('Taylor Brooks · Design Leadership', { exact: true })).toBeVisible()
+  await expect(page.getByText('taylor-career', { exact: true })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Share the revised case study' }).click()
+  await page.getByRole('button', { name: 'Log conversation' }).click()
+  await page.getByLabel('Conversation note').fill('Verified local IndexedDB save.')
+  await page.getByRole('button', { name: 'Save conversation' }).click()
+  await expect(page.getByText('Verified local IndexedDB save.')).toBeVisible()
+  await expect(page.getByRole('button', { name: /taylor-career/ })).toHaveAttribute('data-sync', 'saved')
+
+  await page.reload()
+  await expect(page.getByText('taylor-career', { exact: true })).toBeVisible()
+  await expect(page.getByText('Verified local IndexedDB save.')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    await page.evaluate(() => window.innerWidth),
+  )
+
+  // Return to Fictional demo cleanly.
+  await page.getByRole('button', { name: /taylor-career/ }).click()
+  await page.getByRole('button', { name: 'Return to demo' }).click()
+  await expect(page.getByText('Fictional demo', { exact: true })).toBeVisible()
+  await expect(page.getByText('Verified local IndexedDB save.')).toHaveCount(0)
 })

@@ -10,6 +10,7 @@
     "dev:local": "node scripts/dev-local.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
+    "verify:public": "node scripts/check-public-build.mjs",
     "test": "vitest run tests/workspace.test.ts",
     "test:browser": "playwright test"
   },

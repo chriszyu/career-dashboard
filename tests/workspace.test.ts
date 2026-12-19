@@ -6,6 +6,13 @@ import { buildFunnel, compareSources, layoutFunnel } from '../src/funnel-model'
 import { plannerWindow } from '../src/Planner'
 import { hiringOutlook, marketComparison } from '../src/MarketPulse'
 import { anchorRecords, applyEdits, editsSchema, emptyEdits, parseWorkspace } from '../src/data'
+import {
+  createStarterWorkspace,
+  materializeRecords,
+  parseWorkspacePayload,
+  writeFolderRecords,
+} from '../src/workspace-io'
+import type { DirectoryHandleLike } from '../src/workspace-io'
 
 describe('workspace data', () => {
   it('loads the fictional records with independent relationship activity', () => {
@@ -266,4 +273,77 @@ it('classifies the exact 10% seasonal thresholds in both directions', () => {
   }))
   expect(hiringOutlook({ ...series, budgetSignals: [], observations }, '2027-01-01', '2026-12-08').direction).toBe('lower')
   expect(hiringOutlook({ ...series, budgetSignals: [], observations }, '2027-02-01', '2026-12-08').direction).toBe('higher')
+})
+
+describe('browser-native local workspace I/O', () => {
+  it('builds a valid blank starter workspace and materializes edits cleanly', () => {
+    const starter = createStarterWorkspace('2026-12-18')
+    expect(parseWorkspace(starter.context, starter.records).records.companies).toEqual([])
+
+    const workspace = parseWorkspace(context, records)
+    const materialized = materializeRecords(workspace, {
+      ...emptyEdits(),
+      warmthByPerson: { ada: 4 },
+      stageByOpportunity: { 'lead-orbit': 'closed' },
+    })
+    const reparsed = parseWorkspace(workspace.context, materialized)
+    expect(reparsed.records.people.find((person) => person.id === 'ada')?.warmth).toBe(4)
+    expect(reparsed.records.opportunities.find((item) => item.id === 'lead-orbit')?.stageId).toBe('closed')
+  })
+
+  it('imports single-bundle or two-file JSON payloads and rejects malformed inputs', () => {
+    const bundle = JSON.stringify({ context, records })
+    const fromBundle = parseWorkspacePayload([{ name: 'my-search.json', text: bundle }])
+    expect(fromBundle.label).toBe('my-search')
+    expect(fromBundle.workspace.context.discipline).toBe('Product Design')
+
+    const fromPair = parseWorkspacePayload([
+      { name: 'records.json', text: JSON.stringify(records) },
+      { name: 'context.json', text: JSON.stringify(context) },
+    ])
+    expect(fromPair.workspace.records.companies.length).toBe(records.companies.length)
+
+    expect(() => parseWorkspacePayload([{ name: 'broken.json', text: '{not-json' }])).toThrow('Could not parse broken.json')
+    expect(() => parseWorkspacePayload([{ name: 'only-records.json', text: JSON.stringify(records) }])).toThrow('both "context" and "records"')
+  })
+
+  it('writes validated records to a folder handle and flags external disk conflicts', async () => {
+    const workspace = parseWorkspace(context, records)
+    let storedText = JSON.stringify(workspace.records)
+    let modifiedAt = 1000
+    const mockHandle: DirectoryHandleLike = {
+      name: 'career-data',
+      async getFileHandle() {
+        return {
+          async getFile() {
+            return {
+              lastModified: modifiedAt,
+              async text() { return storedText },
+            } as unknown as File
+          },
+          async createWritable() {
+            let next = ''
+            return {
+              async write(chunk: string) { next += chunk },
+              async close() {
+                storedText = next
+                modifiedAt += 100
+              },
+            }
+          },
+        }
+      },
+    }
+
+    const saved = await writeFolderRecords(mockHandle, workspace.records, 1000)
+    expect(saved).toEqual({ status: 'saved', recordsModified: 1100 })
+
+    // Simulate an external refresh agent modifying records.json on disk.
+    modifiedAt = 2000
+    const conflict = await writeFolderRecords(mockHandle, workspace.records, 1100)
+    expect(conflict).toEqual({ status: 'conflict' })
+
+    const forced = await writeFolderRecords(mockHandle, workspace.records, 1100, true)
+    expect(forced).toEqual({ status: 'saved', recordsModified: 2100 })
+  })
 })

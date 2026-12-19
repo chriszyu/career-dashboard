@@ -1,6 +1,8 @@
 name: Deploy demo to GitHub Pages
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -25,6 +27,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - run: npm run verify:public
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

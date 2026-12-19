@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { BriefcaseBusiness, Building2, LayoutDashboard, RotateCcw, UsersRound, Waypoints } from 'lucide-react'
+import { BriefcaseBusiness, Building2, ChevronDown, LayoutDashboard, RotateCcw, UsersRound, Waypoints } from 'lucide-react'
 import { PageHeading, ResetDialog } from './controls'
 import { applicationSchema, applyEdits, emptyEdits, formatDay, indexRecords, today } from './data'
-import type { Application, Records, Workspace } from './data'
+import type { Application, Edits, Records, Workspace } from './data'
 import { ApplicationDetail } from './applications'
 import type { SaveInterviewReview } from './Interviews'
 import type { SaveCompanyAssessment } from './CompanyFit'
 import { useWorkspaceEdits } from './storage'
 import { Companies, CompanyDetail, Home, InterviewDetail, Network, OpportunityDetail, PersonDetail, Pipeline } from './views'
 import type { Model, PipelineView } from './views'
+import { WorkspaceDialog } from './WorkspaceDialog'
+import type { WorkspaceActions } from './WorkspaceDialog'
+import { materializeRecords } from './workspace-io'
 
 const nav = [
   { id: 'home', title: 'Overview', icon: LayoutDashboard },
@@ -28,19 +31,55 @@ function hash() {
   return window.location.hash.slice(1) || 'home'
 }
 
-export function App({ workspace, workspaceId }: { workspace: Workspace; workspaceId?: string }) {
-  const demo = workspaceId === undefined
+export function App({
+  workspace,
+  workspaceId,
+  workspaceActions,
+  onPersistRecords,
+  liveRecordsRef,
+}: {
+  workspace: Workspace
+  workspaceId?: string
+  workspaceActions?: WorkspaceActions
+  onPersistRecords?: (records: Records) => Promise<'saved' | 'conflict' | 'error'>
+  liveRecordsRef?: { current: Records }
+}) {
+  const directPersist = onPersistRecords !== undefined
+  const demo = workspaceId === undefined && !directPersist
   const key = 'career-dashboard:v1:' + (workspaceId ?? 'demo')
-  const { edits, storageAvailable, commit } = useWorkspaceEdits(key)
+  const stored = useWorkspaceEdits(key)
+  const [directEdits, setDirectEdits] = useState<Edits>(emptyEdits)
+  const directEditsRef = useRef(directEdits)
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve())
+  const edits = directPersist ? directEdits : stored.edits
+  const storageAvailable = directPersist ? true : stored.storageAvailable
+
+  function commit(update: (previous: Edits) => Edits) {
+    if (!directPersist) {
+      stored.commit(update)
+      return
+    }
+    const next = update(directEditsRef.current)
+    directEditsRef.current = next
+    setDirectEdits(next)
+    const materialized = materializeRecords(workspace, next)
+    saveQueueRef.current = saveQueueRef.current.then(async () => {
+      await onPersistRecords(materialized)
+    })
+  }
+
   const [route, setRoute] = useState(hash)
   const [date, setDate] = useState(today)
   const [resetOpen, setResetOpen] = useState(false)
+  const [workspaceOpen, setWorkspaceOpen] = useState(false)
   const [announcement, setAnnouncement] = useState<{ text: string; id: number } | null>(null)
   const announcementId = useRef(0)
   const main = useRef<HTMLElement>(null)
   const resetButton = useRef<HTMLButtonElement>(null)
+  const workspaceButton = useRef<HTMLButtonElement>(null)
 
   const records = useMemo(() => applyEdits(workspace, edits, demo), [workspace, edits, demo])
+  if (liveRecordsRef) liveRecordsRef.current = records
   const model = useMemo<Model>(() => ({
     context: workspace.context,
     stages: workspace.stages,
@@ -179,11 +218,24 @@ export function App({ workspace, workspaceId }: { workspace: Workspace; workspac
     requestAnimationFrame(() => resetButton.current?.focus())
   }
 
+  function closeWorkspace() {
+    setWorkspaceOpen(false)
+    requestAnimationFrame(() => workspaceButton.current?.focus())
+  }
+
   function resetDemo() {
     commit(emptyEdits)
     announce('Demo reset.')
     closeReset()
   }
+
+  const badgeLabel = workspaceActions
+    ? workspaceActions.source.kind === 'demo'
+      ? 'Fictional demo'
+      : workspaceActions.source.kind === 'dev-server'
+        ? 'Local workspace'
+        : workspaceActions.source.name
+    : demo ? 'Fictional demo' : 'Local workspace'
 
   const [area, kind, id, extra] = route.split('/')
   const workspaceNav = nav.find((item) => item.id === area)
@@ -257,16 +309,50 @@ export function App({ workspace, workspaceId }: { workspace: Workspace; workspac
           <div className="breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong>{workspaceNav?.title ?? 'Unavailable'}</strong></div>
           <div className="toolbar-meta">
             <time dateTime={model.date}>{formatDay(model.date, { weekday: 'short', month: 'short', day: 'numeric' })}</time>
-            <span className="mode-badge"><span aria-hidden="true" />{demo ? 'Fictional demo' : 'Local workspace'}</span>
+            {workspaceActions ? (
+              <button
+                ref={workspaceButton}
+                type="button"
+                className="mode-badge mode-badge-button"
+                aria-haspopup="dialog"
+                aria-label={badgeLabel + ' — switch workspace'}
+                data-sync={workspaceActions.syncState.kind}
+                onClick={() => setWorkspaceOpen(true)}
+              >
+                <span className="mode-dot" aria-hidden="true" />
+                <span>{badgeLabel}</span>
+                <ChevronDown size={13} aria-hidden="true" />
+              </button>
+            ) : (
+              <span className="mode-badge"><span className="mode-dot" aria-hidden="true" />{badgeLabel}</span>
+            )}
           </div>
         </header>
         <main id="workspace-content" className="workspace-content" tabIndex={-1} ref={main}>
           {!storageAvailable && <div className="storage-warning" role="alert">Browser storage is unavailable. Changes will last until you leave or reload this page.</div>}
+          {workspaceActions?.pendingReconnectName && workspaceActions.source.kind === 'demo' && (
+            <div className="workspace-banner" role="region" aria-label="Reconnect local workspace">
+              <span>Reconnect local folder <strong>{workspaceActions.pendingReconnectName}</strong>?</span>
+              <div className="workspace-banner-actions">
+                <button className="button primary" type="button" onClick={() => void workspaceActions.onReconnectFolder()}>Reconnect</button>
+                <button className="button secondary" type="button" onClick={workspaceActions.onDismissReconnect}>Stay in demo</button>
+              </div>
+            </div>
+          )}
+          {workspaceActions && (workspaceActions.syncState.kind === 'conflict' || workspaceActions.syncState.kind === 'error') && (
+            <div className="storage-warning workspace-banner" role="alert">
+              <span>{workspaceActions.syncState.message}</span>
+              <div className="workspace-banner-actions">
+                <button className="button secondary" type="button" onClick={() => setWorkspaceOpen(true)}>Resolve</button>
+              </div>
+            </div>
+          )}
           <div className="page" key={route}>{content()}</div>
         </main>
       </div>
       <div className={announcement ? 'toast visible' : 'toast'} role="status">{announcement && <span key={announcement.id}>{announcement.text}</span>}</div>
       {resetOpen && <ResetDialog onClose={closeReset} onReset={resetDemo} />}
+      {workspaceOpen && workspaceActions && <WorkspaceDialog actions={workspaceActions} onClose={closeWorkspace} />}
     </div>
   )
 }

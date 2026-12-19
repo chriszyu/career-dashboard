@@ -1,6 +1,15 @@
 # Adapt Career Dashboard to your field
 
-First [clone and install the app](../README.md#run-locally). Start with a workspace folder outside the repository. The example below works in a Unix shell. On other systems, copy the same two files to a folder outside the checkout and pass its path to the local command.
+## Use your own data in the browser (no install required)
+
+Open the hosted dashboard at [chriszyu.github.io/career-dashboard](https://chriszyu.github.io/career-dashboard/) and select the **Fictional demo** badge in the top bar to open **Workspace**:
+
+- **Local folder (Chrome, Edge, Brave, Arc):** Choose **Open local folder** and pick a folder on your computer outside any public repository (for example `$HOME/career-data`). If the folder is empty, choose **Initialize blank workspace** to create starter `context.json` and `records.json` files. Changes made in the app write directly back to `records.json` on disk, and edits made outside the browser (for example by an AI refresh agent or text editor) reload when the tab regains focus. If `records.json` changed on disk while you had an unsaved browser edit, the dashboard pauses and lets you reload or keep your browser edits.
+- **Import / Export JSON (Safari, Firefox, mobile):** Choose **Blank template** to download a starter JSON bundle, edit it locally, then choose **Import JSON** (either one combined bundle or `context.json` and `records.json` selected together). Your workspace stays privately in your browser’s IndexedDB and can be exported anytime via **Export workspace** or **Export records.json**.
+
+## Run with the local dev server (optional)
+
+If you are developing the app locally, you can also clone the repository and point `dev:local` at a workspace folder outside the checkout:
 
 ```sh
 mkdir -p "$HOME/career-dashboard-data"

@@ -35,9 +35,12 @@ Open the localhost URL printed in your terminal.
 
 ## Use it for your field
 
-Start with the two fictional JSON files in [`fixtures/product-design`](fixtures/product-design/) and copy them to a workspace folder outside the repository. Change `context.json` to set your field, target roles, interview gates, and three dimensions of company fit. Replace the examples in `records.json` with your own records in that local workspace.
+Open the [live dashboard](https://chriszyu.github.io/career-dashboard/) and click the **Fictional demo** workspace button in the top bar—no installation or account required:
 
-The [workspace guide](docs/workspaces.md) walks through a Customer Success example and explains the data formats, browser edits, and local launch command.
+- **Open local folder** (Chrome, Edge, Brave, Arc): pick any folder on your computer containing `context.json` and `records.json`, or select an empty folder to initialize blank starter files. Edits save straight back to `records.json` on disk, and external edits reload automatically when you return to the tab.
+- **Import / Export JSON** (Safari, Firefox, mobile): download a blank template, import a workspace bundle (or `context.json` + `records.json` together) into private browser storage, and export updated JSON anytime.
+
+Your personal records stay strictly on your device—nothing is uploaded to GitHub Pages. For local development against an external folder, `npm run dev:local` is also available. The [workspace guide](docs/workspaces.md) walks through a Customer Success example and explains the file formats.
 
 ## Contribute
 
