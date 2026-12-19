@@ -1,5 +1,5 @@
 import { readdir, readFile } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 
 const distDir = resolve('dist')
 
@@ -16,7 +16,7 @@ async function walk(dir) {
 
 async function verify() {
   const files = await walk(distDir)
-  if (!files.some((file) => file.endsWith('/index.html'))) {
+  if (!files.some((file) => basename(file) === 'index.html')) {
     throw new Error('dist/index.html is missing. Run npm run build first.')
   }
 

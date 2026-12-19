@@ -8,8 +8,10 @@ import { hiringOutlook, marketComparison } from '../src/MarketPulse'
 import { anchorRecords, applyEdits, editsSchema, emptyEdits, parseWorkspace } from '../src/data'
 import {
   createStarterWorkspace,
+  initializeFolderWorkspace,
   materializeRecords,
   parseWorkspacePayload,
+  readFolderWorkspace,
   writeFolderRecords,
 } from '../src/workspace-io'
 import type { DirectoryHandleLike } from '../src/workspace-io'
@@ -345,5 +347,51 @@ describe('browser-native local workspace I/O', () => {
 
     const forced = await writeFolderRecords(mockHandle, workspace.records, 1100, true)
     expect(forced).toEqual({ status: 'saved', recordsModified: 2100 })
+  })
+
+  it('distinguishes empty vs. partial folders and refuses to overwrite existing files on init', async () => {
+    function makeMockFolder(initial: Record<string, string>) {
+      const files = new Map<string, string>(Object.entries(initial))
+      const handle: DirectoryHandleLike = {
+        name: 'test-folder',
+        async getFileHandle(name, options) {
+          if (!files.has(name) && !options?.create) {
+            const error = new Error('Missing ' + name)
+            error.name = 'NotFoundError'
+            throw error
+          }
+          return {
+            async getFile() {
+              return { lastModified: 1000, async text() { return files.get(name) ?? '' } } as unknown as File
+            },
+            async createWritable() {
+              let next = ''
+              return {
+                async write(chunk: string) { next += chunk },
+                async close() { files.set(name, next) },
+              }
+            },
+          }
+        },
+      }
+      return { handle, files }
+    }
+
+    const empty = makeMockFolder({})
+    expect(await readFolderWorkspace(empty.handle)).toEqual({ status: 'empty' })
+    const initialized = await initializeFolderWorkspace(empty.handle)
+    expect(initialized.workspace.records.companies).toEqual([])
+    expect(empty.files.has('context.json')).toBe(true)
+    expect(empty.files.has('records.json')).toBe(true)
+
+    const onlyRecords = makeMockFolder({ 'records.json': JSON.stringify(records) })
+    await expect(readFolderWorkspace(onlyRecords.handle)).rejects.toThrow('context.json is missing')
+    await expect(initializeFolderWorkspace(onlyRecords.handle)).rejects.toThrow('Refusing to overwrite')
+    expect(onlyRecords.files.get('records.json')).toBe(JSON.stringify(records))
+
+    const onlyContext = makeMockFolder({ 'context.json': JSON.stringify(context) })
+    await expect(readFolderWorkspace(onlyContext.handle)).rejects.toThrow('records.json is missing')
+    await expect(initializeFolderWorkspace(onlyContext.handle)).rejects.toThrow('Refusing to overwrite')
+    expect(onlyContext.files.get('context.json')).toBe(JSON.stringify(context))
   })
 })

@@ -137,9 +137,25 @@ test('imports a self-serve JSON workspace in the browser, persists edits across 
     await page.evaluate(() => window.innerWidth),
   )
 
-  // Return to Fictional demo cleanly.
+  // Return to Fictional demo cleanly and verify private browser copy is removed.
   await page.getByRole('button', { name: /taylor-career/ }).click()
   await page.getByRole('button', { name: 'Return to demo' }).click()
   await expect(page.getByText('Fictional demo', { exact: true })).toBeVisible()
   await expect(page.getByText('Verified local IndexedDB save.')).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByText('Fictional demo', { exact: true })).toBeVisible()
+  const importedAfterSwitch = await page.evaluate(async () => new Promise<unknown>((resolve) => {
+    const req = indexedDB.open('career-dashboard-workspaces', 1)
+    req.onsuccess = () => {
+      const db = req.result
+      if (!db.objectStoreNames.contains('kv')) { db.close(); resolve(undefined); return }
+      const tx = db.transaction('kv', 'readonly')
+      const get = tx.objectStore('kv').get('imported-workspace')
+      get.onsuccess = () => { resolve(get.result) }
+      get.onerror = () => { resolve(undefined) }
+      tx.oncomplete = () => db.close()
+    }
+    req.onerror = () => resolve(undefined)
+  }))
+  expect(importedAfterSwitch).toBeUndefined()
 })

@@ -175,7 +175,7 @@ export function WorkspaceDialog({ actions, onClose }: {
           <p>{syncState.message}</p>
           <div className="workspace-action-row">
             <button className="button primary" type="button" disabled={busy} onClick={reloadFolder}>
-              <RefreshCw size={15} aria-hidden="true" />Reload from disk
+              <RefreshCw size={15} aria-hidden="true" />{source.kind === 'folder' ? 'Reload from disk' : 'Reload saved data'}
             </button>
             <button className="button secondary" type="button" disabled={busy} onClick={overwriteFolder}>
               Keep browser edits

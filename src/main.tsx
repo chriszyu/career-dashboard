@@ -33,18 +33,28 @@ function WorkspaceHost({ demoWorkspace }: { demoWorkspace: Workspace }) {
   const [syncState, setSyncState] = useState<SyncState>({ kind: 'idle' })
   const [pendingReconnect, setPendingReconnect] = useState<SavedFolderHandle | null>(null)
   const stampsRef = useRef<FolderStamps>({ contextModified: 0, recordsModified: 0 })
+  const importedUpdatedAtRef = useRef('')
   const liveRecordsRef = useRef<Records>(demoWorkspace.records)
   const sourceRef = useRef(source)
   const syncRef = useRef(syncState)
   sourceRef.current = source
-  syncRef.current = syncState
 
-  function activate(nextWorkspace: Workspace, nextSource: WorkspaceSource) {
+  function updateSync(next: SyncState) {
+    syncRef.current = next
+    setSyncState(next)
+  }
+
+  function activate(nextWorkspace: Workspace, nextSource: WorkspaceSource, importedUpdatedAt?: string) {
     if (nextSource.kind === 'folder') stampsRef.current = nextSource.stamps
+    if (nextSource.kind === 'imported' && importedUpdatedAt !== undefined) {
+      importedUpdatedAtRef.current = importedUpdatedAt
+    } else if (nextSource.kind !== 'imported') {
+      importedUpdatedAtRef.current = ''
+    }
     liveRecordsRef.current = nextWorkspace.records
     setWorkspace(nextWorkspace)
     setSource(nextSource)
-    setSyncState({ kind: 'idle' })
+    updateSync({ kind: 'idle' })
     setPendingReconnect(null)
     setLoadVersion((version) => version + 1)
   }
@@ -52,17 +62,17 @@ function WorkspaceHost({ demoWorkspace }: { demoWorkspace: Workspace }) {
   useEffect(() => {
     let active = true
     async function restore() {
-      const activeKind = await workspaceStore.getActiveKind()
-      if (!active || !activeKind || activeKind === 'demo') return
+      const activeKind = workspaceStore.getActiveKind()
+      if (!active || activeKind === 'demo') return
 
       if (activeKind === 'imported') {
         const saved = await workspaceStore.getImported()
         if (!active || !saved) return
         try {
           const parsed = parseWorkspace(saved.context, saved.records)
-          activate(parsed, { kind: 'imported', name: saved.name, workspaceId: saved.workspaceId })
+          activate(parsed, { kind: 'imported', name: saved.name, workspaceId: saved.workspaceId }, saved.updatedAt)
         } catch {
-          await workspaceStore.setActiveKind('demo')
+          workspaceStore.setActiveKind('demo')
         }
         return
       }
@@ -88,8 +98,11 @@ function WorkspaceHost({ demoWorkspace }: { demoWorkspace: Workspace }) {
               stamps: loaded.stamps,
             })
           }
-        } catch {
-          if (active) setPendingReconnect(saved)
+        } catch (error) {
+          if (active) {
+            setPendingReconnect(saved)
+            if (error instanceof Error) updateSync({ kind: 'error', message: error.message })
+          }
         }
       }
     }
@@ -98,37 +111,54 @@ function WorkspaceHost({ demoWorkspace }: { demoWorkspace: Workspace }) {
   }, [])
 
   useEffect(() => {
-    if (source.kind !== 'folder') return
-    const handle = source.handle
-    const folderName = source.name
-    const folderId = source.workspaceId
+    if (source.kind !== 'folder' && source.kind !== 'imported') return
 
     async function checkExternalChange() {
       if (document.visibilityState === 'hidden') return
-      if (syncRef.current.kind === 'saving' || syncRef.current.kind === 'conflict') return
-      try {
-        const current = await readFolderStamps(handle)
-        if (current === 'missing') return
-        if (
-          current.recordsModified > stampsRef.current.recordsModified
-          || current.contextModified > stampsRef.current.contextModified
-        ) {
-          const loaded = await readFolderWorkspace(handle)
-          if (loaded.status === 'ok') {
-            activate(loaded.workspace, {
-              kind: 'folder',
-              name: folderName,
-              workspaceId: folderId,
-              handle,
-              stamps: loaded.stamps,
+      if (syncRef.current.kind === 'saving' || syncRef.current.kind === 'conflict' || syncRef.current.kind === 'error') return
+
+      if (source.kind === 'folder') {
+        try {
+          const current = await readFolderStamps(source.handle)
+          if (current === 'missing') return
+          if (
+            current.recordsModified > stampsRef.current.recordsModified
+            || current.contextModified > stampsRef.current.contextModified
+          ) {
+            const loaded = await readFolderWorkspace(source.handle)
+            if (loaded.status === 'ok') {
+              activate(loaded.workspace, {
+                kind: 'folder',
+                name: source.name,
+                workspaceId: source.workspaceId,
+                handle: source.handle,
+                stamps: loaded.stamps,
+              })
+            }
+          }
+        } catch (error) {
+          updateSync({
+            kind: 'error',
+            message: error instanceof Error ? 'Could not reload folder: ' + error.message : 'Could not reload folder.',
+          })
+        }
+        return
+      }
+
+      if (source.kind === 'imported') {
+        const saved = await workspaceStore.getImported()
+        if (!saved || saved.workspaceId !== source.workspaceId) return
+        if (saved.updatedAt > importedUpdatedAtRef.current) {
+          try {
+            const parsed = parseWorkspace(saved.context, saved.records)
+            activate(parsed, source, saved.updatedAt)
+          } catch (error) {
+            updateSync({
+              kind: 'error',
+              message: error instanceof Error ? 'Could not reload saved workspace: ' + error.message : 'Could not reload saved workspace.',
             })
           }
         }
-      } catch (error) {
-        setSyncState({
-          kind: 'error',
-          message: error instanceof Error ? 'Could not reload folder: ' + error.message : 'Could not reload folder.',
-        })
       }
     }
 
@@ -150,36 +180,50 @@ function WorkspaceHost({ demoWorkspace }: { demoWorkspace: Workspace }) {
   async function persistRecords(nextRecords: Records): Promise<'saved' | 'conflict' | 'error'> {
     const current = sourceRef.current
     if (current.kind === 'imported') {
-      setSyncState({ kind: 'saving' })
+      updateSync({ kind: 'saving' })
+      const existing = await workspaceStore.getImported()
+      if (
+        existing
+        && existing.workspaceId === current.workspaceId
+        && existing.updatedAt > importedUpdatedAtRef.current
+      ) {
+        updateSync({
+          kind: 'conflict',
+          message: 'This workspace was updated in another tab. Reload saved data or keep this tab’s edits.',
+        })
+        return 'conflict'
+      }
+      const nextUpdatedAt = new Date().toISOString()
       const ok = await workspaceStore.setImported({
         name: current.name,
         workspaceId: current.workspaceId,
         context: workspace.context,
         records: nextRecords,
-        updatedAt: new Date().toISOString(),
+        updatedAt: nextUpdatedAt,
       })
-      setSyncState(ok
+      if (ok) importedUpdatedAtRef.current = nextUpdatedAt
+      updateSync(ok
         ? { kind: 'saved' }
         : { kind: 'error', message: 'Could not save changes to browser storage. Export JSON to keep your edits.' })
       return ok ? 'saved' : 'error'
     }
 
     if (current.kind === 'folder') {
-      setSyncState({ kind: 'saving' })
+      updateSync({ kind: 'saving' })
       try {
         const result = await writeFolderRecords(current.handle, nextRecords, stampsRef.current.recordsModified, false)
         if (result.status === 'conflict') {
-          setSyncState({
+          updateSync({
             kind: 'conflict',
             message: 'records.json changed on disk. Reload from disk or keep your browser edits.',
           })
           return 'conflict'
         }
         stampsRef.current = { ...stampsRef.current, recordsModified: result.recordsModified }
-        setSyncState({ kind: 'saved' })
+        updateSync({ kind: 'saved' })
         return 'saved'
       } catch {
-        setSyncState({
+        updateSync({
           kind: 'error',
           message: 'Could not write records.json. Reconnect the folder or export JSON to keep your edits.',
         })
@@ -202,7 +246,7 @@ function WorkspaceHost({ demoWorkspace }: { demoWorkspace: Workspace }) {
         if (!granted) return
         const loaded = await readFolderWorkspace(pendingReconnect.handle)
         if (loaded.status === 'ok') {
-          await workspaceStore.setActiveKind('folder')
+          workspaceStore.setActiveKind('folder')
           activate(loaded.workspace, {
             kind: 'folder',
             name: pendingReconnect.name,
@@ -211,11 +255,11 @@ function WorkspaceHost({ demoWorkspace }: { demoWorkspace: Workspace }) {
             stamps: loaded.stamps,
           })
         } else {
-          setSyncState({ kind: 'error', message: 'Could not find context.json and records.json in that folder.' })
+          updateSync({ kind: 'error', message: 'Could not find context.json and records.json in that folder.' })
           setPendingReconnect(null)
         }
       } catch (error) {
-        setSyncState({
+        updateSync({
           kind: 'error',
           message: error instanceof Error ? error.message : 'Could not reconnect local folder.',
         })
@@ -224,7 +268,8 @@ function WorkspaceHost({ demoWorkspace }: { demoWorkspace: Workspace }) {
 
     onDismissReconnect() {
       setPendingReconnect(null)
-      void workspaceStore.setActiveKind('demo')
+      workspaceStore.setActiveKind('demo')
+      void workspaceStore.clearFolder()
     },
 
     async onOpenFolder() {
@@ -240,10 +285,10 @@ function WorkspaceHost({ demoWorkspace }: { demoWorkspace: Workspace }) {
 
       try {
         const loaded = await readFolderWorkspace(handle)
-        if (loaded.status === 'missing') return { needsInit: handle }
+        if (loaded.status === 'empty') return { needsInit: handle }
         const workspaceId = makeWorkspaceId('folder', handle.name)
         await workspaceStore.setFolder({ handle, name: handle.name, workspaceId })
-        await workspaceStore.setActiveKind('folder')
+        workspaceStore.setActiveKind('folder')
         activate(loaded.workspace, {
           kind: 'folder',
           name: handle.name,
@@ -262,7 +307,7 @@ function WorkspaceHost({ demoWorkspace }: { demoWorkspace: Workspace }) {
         const initialized = await initializeFolderWorkspace(handle)
         const workspaceId = makeWorkspaceId('folder', handle.name)
         await workspaceStore.setFolder({ handle, name: handle.name, workspaceId })
-        await workspaceStore.setActiveKind('folder')
+        workspaceStore.setActiveKind('folder')
         activate(initialized.workspace, {
           kind: 'folder',
           name: handle.name,
@@ -283,15 +328,16 @@ function WorkspaceHost({ demoWorkspace }: { demoWorkspace: Workspace }) {
         )
         const { workspace: parsed, label } = parseWorkspacePayload(files)
         const workspaceId = makeWorkspaceId('imported', label)
+        const updatedAt = new Date().toISOString()
         const saved = await workspaceStore.setImported({
           name: label,
           workspaceId,
           context: parsed.context,
           records: parsed.records,
-          updatedAt: new Date().toISOString(),
+          updatedAt,
         })
-        if (saved) await workspaceStore.setActiveKind('imported')
-        activate(parsed, { kind: 'imported', name: label, workspaceId })
+        if (saved) workspaceStore.setActiveKind('imported')
+        activate(parsed, { kind: 'imported', name: label, workspaceId }, updatedAt)
         return undefined
       } catch (error) {
         return error instanceof Error ? error.message : 'Could not import workspace files.'
@@ -312,10 +358,20 @@ function WorkspaceHost({ demoWorkspace }: { demoWorkspace: Workspace }) {
     },
 
     async onReloadFolder() {
+      if (source.kind === 'imported') {
+        const saved = await workspaceStore.getImported()
+        if (!saved) return 'No saved workspace found in this browser.'
+        try {
+          activate(parseWorkspace(saved.context, saved.records), source, saved.updatedAt)
+          return undefined
+        } catch (error) {
+          return error instanceof Error ? error.message : 'Could not reload saved workspace.'
+        }
+      }
       if (source.kind !== 'folder') return undefined
       try {
         const loaded = await readFolderWorkspace(source.handle)
-        if (loaded.status === 'missing') return 'context.json or records.json is missing from this folder.'
+        if (loaded.status === 'empty') return 'context.json and records.json are missing from this folder.'
         activate(loaded.workspace, { ...source, stamps: loaded.stamps })
         return undefined
       } catch (error) {
@@ -324,12 +380,26 @@ function WorkspaceHost({ demoWorkspace }: { demoWorkspace: Workspace }) {
     },
 
     async onOverwriteFolder() {
+      if (source.kind === 'imported') {
+        const nextUpdatedAt = new Date().toISOString()
+        const ok = await workspaceStore.setImported({
+          name: source.name,
+          workspaceId: source.workspaceId,
+          context: workspace.context,
+          records: liveRecordsRef.current,
+          updatedAt: nextUpdatedAt,
+        })
+        if (!ok) return 'Could not save changes to browser storage.'
+        importedUpdatedAtRef.current = nextUpdatedAt
+        updateSync({ kind: 'saved' })
+        return undefined
+      }
       if (source.kind !== 'folder') return undefined
       try {
         const result = await writeFolderRecords(source.handle, liveRecordsRef.current, stampsRef.current.recordsModified, true)
         if (result.status === 'saved') {
           stampsRef.current = { ...stampsRef.current, recordsModified: result.recordsModified }
-          setSyncState({ kind: 'saved' })
+          updateSync({ kind: 'saved' })
         }
         return undefined
       } catch (error) {
@@ -338,7 +408,8 @@ function WorkspaceHost({ demoWorkspace }: { demoWorkspace: Workspace }) {
     },
 
     async onSwitchToDemo() {
-      await workspaceStore.setActiveKind('demo')
+      workspaceStore.setActiveKind('demo')
+      await Promise.all([workspaceStore.clearImported(), workspaceStore.clearFolder()])
       activate(demoWorkspace, { kind: 'demo' })
     },
   }), [demoWorkspace, pendingReconnect, source, syncState, workspace])

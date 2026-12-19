@@ -30,7 +30,7 @@ export interface SavedFolderHandle {
   workspaceId: string
 }
 
-export interface ImportedWorkspaceRecord {
+interface ImportedWorkspaceRecord {
   name: string
   workspaceId: string
   context: CareerContext
@@ -38,7 +38,7 @@ export interface ImportedWorkspaceRecord {
   updatedAt: string
 }
 
-export interface WorkspaceBundle {
+interface WorkspaceBundle {
   context: unknown
   records: unknown
 }
@@ -48,7 +48,6 @@ const DB_VERSION = 1
 const STORE_NAME = 'kv'
 const KEY_FOLDER = 'folder-handle'
 const KEY_IMPORTED = 'imported-workspace'
-const KEY_ACTIVE = 'active-kind'
 
 export function supportsFolderPicker(): boolean {
   return typeof window !== 'undefined'
@@ -157,35 +156,39 @@ function isWorkspaceBundle(value: unknown): value is WorkspaceBundle {
   return isPlainObject(value) && 'context' in value && 'records' in value
 }
 
-export async function readFolderStamps(handle: DirectoryHandleLike): Promise<FolderStamps | 'missing'> {
+async function getFileIfExists(handle: DirectoryHandleLike, name: string): Promise<File | undefined> {
   try {
-    const [contextHandle, recordsHandle] = await Promise.all([
-      handle.getFileHandle('context.json'),
-      handle.getFileHandle('records.json'),
-    ])
-    const [contextFile, recordsFile] = await Promise.all([contextHandle.getFile(), recordsHandle.getFile()])
-    return { contextModified: contextFile.lastModified, recordsModified: recordsFile.lastModified }
+    const fileHandle = await handle.getFileHandle(name)
+    return await fileHandle.getFile()
   } catch (error) {
-    if (isNotFoundError(error)) return 'missing'
+    if (isNotFoundError(error)) return undefined
     throw error
   }
 }
 
+export async function readFolderStamps(handle: DirectoryHandleLike): Promise<FolderStamps | 'missing'> {
+  const [contextFile, recordsFile] = await Promise.all([
+    getFileIfExists(handle, 'context.json'),
+    getFileIfExists(handle, 'records.json'),
+  ])
+  if (!contextFile || !recordsFile) return 'missing'
+  return { contextModified: contextFile.lastModified, recordsModified: recordsFile.lastModified }
+}
+
 export async function readFolderWorkspace(handle: DirectoryHandleLike): Promise<
   | { status: 'ok'; workspace: Workspace; stamps: FolderStamps }
-  | { status: 'missing' }
+  | { status: 'empty' }
 > {
-  let contextFile: File
-  let recordsFile: File
-  try {
-    const [contextHandle, recordsHandle] = await Promise.all([
-      handle.getFileHandle('context.json'),
-      handle.getFileHandle('records.json'),
-    ])
-    ;[contextFile, recordsFile] = await Promise.all([contextHandle.getFile(), recordsHandle.getFile()])
-  } catch (error) {
-    if (isNotFoundError(error)) return { status: 'missing' }
-    throw error
+  const [contextFile, recordsFile] = await Promise.all([
+    getFileIfExists(handle, 'context.json'),
+    getFileIfExists(handle, 'records.json'),
+  ])
+  if (!contextFile && !recordsFile) return { status: 'empty' }
+  if (!contextFile) {
+    throw new Error('context.json is missing from this folder. Add context.json so existing records.json is not overwritten.')
+  }
+  if (!recordsFile) {
+    throw new Error('records.json is missing from this folder. Add records.json so existing context.json is not overwritten.')
   }
 
   let rawContext: unknown
@@ -212,6 +215,14 @@ export async function initializeFolderWorkspace(handle: DirectoryHandleLike): Pr
   workspace: Workspace
   stamps: FolderStamps
 }> {
+  const [existingContext, existingRecords] = await Promise.all([
+    getFileIfExists(handle, 'context.json'),
+    getFileIfExists(handle, 'records.json'),
+  ])
+  if (existingContext || existingRecords) {
+    throw new Error('This folder already contains context.json or records.json. Refusing to overwrite existing workspace files.')
+  }
+
   const starter = createStarterWorkspace()
   const [contextHandle, recordsHandle] = await Promise.all([
     handle.getFileHandle('context.json', { create: true }),
@@ -386,14 +397,9 @@ function writeModeHint(kind: 'demo' | 'folder' | 'imported') {
 }
 
 export const workspaceStore = {
-  getActiveKind: async () => {
-    const hint = readModeHint()
-    if (hint === undefined || hint === 'demo') return hint ?? 'demo'
-    return (await idbGet<'demo' | 'folder' | 'imported'>(KEY_ACTIVE)) ?? hint
-  },
-  setActiveKind: async (kind: 'demo' | 'folder' | 'imported') => {
+  getActiveKind: (): 'demo' | 'folder' | 'imported' => readModeHint() ?? 'demo',
+  setActiveKind: (kind: 'demo' | 'folder' | 'imported') => {
     writeModeHint(kind)
-    return idbSet(KEY_ACTIVE, kind)
   },
   getFolder: () => idbGet<SavedFolderHandle>(KEY_FOLDER),
   setFolder: (entry: SavedFolderHandle) => idbSet(KEY_FOLDER, entry),

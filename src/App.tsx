@@ -46,7 +46,7 @@ export function App({
 }) {
   const directPersist = onPersistRecords !== undefined
   const demo = workspaceId === undefined && !directPersist
-  const key = 'career-dashboard:v1:' + (workspaceId ?? 'demo')
+  const key = directPersist ? null : 'career-dashboard:v1:' + (workspaceId ?? 'demo')
   const stored = useWorkspaceEdits(key)
   const [directEdits, setDirectEdits] = useState<Edits>(emptyEdits)
   const directEditsRef = useRef(directEdits)

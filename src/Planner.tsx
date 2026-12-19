@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Empty, MoreLink, Panel } from './controls'
@@ -79,7 +79,10 @@ function eventDates(start: string, end: string) {
 
 export function Planner({ model }: { model: Model }) {
   const { first, months, last } = plannerWindow(model.date)
-  const events = eventsFor(model).filter((event) => event.end >= first && event.start <= last)
+  const events = useMemo(
+    () => eventsFor(model).filter((event) => event.end >= first && event.start <= last),
+    [model, first, last],
+  )
   const [selection, setSelection] = useState<{ date: string } | { eventId: string } | null>(null)
   const [focusDay, setFocusDay] = useState(first)
   const calendar = useRef<HTMLDivElement>(null)

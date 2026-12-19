@@ -16,7 +16,7 @@ import { CompanyComparison, CompanyFit } from './CompanyFit'
 import type { SaveCompanyAssessment } from './CompanyFit'
 import { buildFunnel } from './funnel-model'
 import type { FunnelSelection } from './funnel-model'
-import { applicationSourceLabels, formatDay, indexRecords, shiftDay, today, upcomingInterview } from './data'
+import { applicationSourceLabels, formatDay, indexRecords, shiftDay, upcomingInterview } from './data'
 import type { Application, Interview, Opportunity, Person, Records, Workspace } from './data'
 
 export type Model = {
@@ -172,14 +172,16 @@ function FollowUpList({ items, model, withPerson, onToggle }: {
 
 function PeopleList({ people, model, showWarmth = false }: { people: Person[]; model: Model; showWarmth?: boolean }) {
   if (people.length === 0) return <Empty>No people match this view.</Empty>
+  const lastByPerson = new Map<string, string>()
+  for (const item of model.records.interactions) {
+    const previous = lastByPerson.get(item.personId)
+    if (!previous || item.date > previous) lastByPerson.set(item.personId, item.date)
+  }
   return (
     <ul className="row-list">
       {people.map((person) => {
         const company = person.companyId ? model.index.companies.get(person.companyId) : undefined
-        const last = model.records.interactions
-          .filter((item) => item.personId === person.id)
-          .map((item) => item.date)
-          .sort().at(-1)
+        const last = lastByPerson.get(person.id)
         return (
           <li key={person.id}>
             <a href={personUrl(person.id)} className={'record-row people-row' + (showWarmth ? ' warmth-row' : '')}>
@@ -343,12 +345,12 @@ export function PersonDetail({ person, model, onLog, onSchedule, onToggle, onWar
         {opportunities.length > 0 && <Panel title="Related opportunities"><OpportunityList opportunities={opportunities} model={model} /></Panel>}
       </div>
       {editor === 'conversation' && (
-        <PersonEditor kind="conversation" personName={person.name} defaultDay={today()}
+        <PersonEditor kind="conversation" personName={person.name} defaultDay={model.date}
           onClose={() => setEditor(null)}
           onSave={(note, date) => { onLog(person.id, note, date); setEditor(null) }} />
       )}
       {editor === 'followUp' && (
-        <PersonEditor kind="followUp" personName={person.name} defaultDay={shiftDay(today(), 7)}
+        <PersonEditor kind="followUp" personName={person.name} defaultDay={shiftDay(model.date, 7)}
           onClose={() => setEditor(null)}
           onSave={(title, date) => { onSchedule(person.id, title, date); setEditor(null) }} />
       )}

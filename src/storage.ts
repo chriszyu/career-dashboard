@@ -31,8 +31,8 @@ function serializeEdit(key: string, action: () => void) {
   }
 }
 
-export function useWorkspaceEdits(key: string) {
-  const [edits, setEdits] = useState(() => loadEdits(key) ?? emptyEdits())
+export function useWorkspaceEdits(key: string | null) {
+  const [edits, setEdits] = useState(() => (key ? loadEdits(key) : undefined) ?? emptyEdits())
   const [storageAvailable, setStorageAvailable] = useState(true)
   const latest = useRef(edits)
 
@@ -42,21 +42,24 @@ export function useWorkspaceEdits(key: string) {
   }
 
   useEffect(() => {
+    if (!key) return
+    const activeKey = key
     function sync(event: StorageEvent) {
-      if (event.key === key || event.key === null) accept(loadEdits(key) ?? emptyEdits())
+      if (event.key === activeKey || event.key === null) accept(loadEdits(activeKey) ?? emptyEdits())
     }
 
     window.addEventListener('storage', sync)
-    serializeEdit(key, () => {
-      const stored = loadEdits(key)
+    serializeEdit(activeKey, () => {
+      const stored = loadEdits(activeKey)
       if (stored) accept(stored)
-      else setStorageAvailable(writeEdits(key, latest.current))
+      else setStorageAvailable(writeEdits(activeKey, latest.current))
     })
 
     return () => window.removeEventListener('storage', sync)
   }, [key])
 
   function commit(update: (previous: Edits) => Edits) {
+    if (!key) return
     serializeEdit(key, () => {
       const previous = loadEdits(key) ?? latest.current
       const next = update(previous)

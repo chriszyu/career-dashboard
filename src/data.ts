@@ -40,7 +40,7 @@ export const applicationSchema = record.extend({
   decision: z.object({ kind: z.enum(decisionKinds), date: day.optional() }).optional(),
 })
 
-export const warmthSchema = z.number().int().min(1).max(5)
+const warmthSchema = z.number().int().min(1).max(5)
 const person = record.extend({
   name: text,
   role: text,

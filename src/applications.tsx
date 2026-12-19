@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BackLink, Empty, MoreLink, PageHeading, Panel, SelectControl } from './controls'
 import { applicationOutcome, decisionLabels, reapplyTiming, sortedGates } from './career'
@@ -34,6 +34,15 @@ function readSource(values: FormData) {
 }
 
 export function ApplicationList({ model, applications }: { model: Model; applications: Application[] }) {
+  const timingByOpportunity = useMemo(() => {
+    const cache = new Map<string, ReturnType<typeof timing>>()
+    for (const application of applications) {
+      if (cache.has(application.opportunityId)) continue
+      const item = model.index.opportunities.get(application.opportunityId)!
+      cache.set(application.opportunityId, timing(model, item))
+    }
+    return cache
+  }, [model, applications])
   if (applications.length === 0) return <Empty>No applications match this view.</Empty>
   return (
     <>
@@ -46,7 +55,7 @@ export function ApplicationList({ model, applications }: { model: Model; applica
             const item = model.index.opportunities.get(application.opportunityId)!
             const company = model.index.companies.get(item.companyId)!
             const reached = sortedGates(application, model.context.interviewGates).at(-1)
-            const reapply = timing(model, item)
+            const reapply = timingByOpportunity.get(application.opportunityId)!
             const closed = isClosed(model, item)
             return (
               <tr key={application.id}>
