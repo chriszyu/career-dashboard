@@ -19,6 +19,12 @@ npm run dev:local -- --workspace "$HOME/career-dashboard-data"
 
 Open the local workspace URL printed in the terminal. Refresh after editing either file.
 
+To validate any external workspace folder against `src/data.ts` without starting a server or copying files into the repo:
+
+```sh
+npm run validate:workspace -- "$HOME/career-dashboard-data"
+```
+
 | File | What to change |
 | --- | --- |
 | `context.json` | Change the name and discipline shown on **Overview**. Update target roles shown in **Pipeline**, the three dimensions of company fit, the pipeline stage labels, and the ordered interview gates and practice guidance. |

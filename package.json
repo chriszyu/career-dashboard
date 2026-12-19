@@ -11,6 +11,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "verify:public": "node scripts/check-public-build.mjs",
+    "validate:workspace": "node scripts/validate-workspace.mjs",
     "test": "vitest run tests/workspace.test.ts",
     "test:browser": "playwright test"
   },
