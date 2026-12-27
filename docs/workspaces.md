@@ -1,5 +1,7 @@
 # Adapt Career Dashboard to your field
 
+For programmatic integrations, use the generated [context JSON Schema](schemas/context.schema.json) and [records JSON Schema](schemas/records.schema.json). They describe input structure and defaults, not all runtime checks (such as unique IDs, references between files, chronological relationships, nonblank trimmed text, or interview and assessment refinements). Validate both files together with `npm run validate:workspace -- /path/to/external/workspace`. Never put real records in this repository. Maintainers regenerate the schemas with `npm run schema:generate`; `npm test` checks they are current.
+
 ## Use your own data in the browser (no install required)
 
 Open the hosted dashboard at [chriszyu.github.io/career-dashboard](https://chriszyu.github.io/career-dashboard/) and select the **Fictional demo** badge in the top bar to open **Workspace**:

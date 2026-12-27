@@ -21,6 +21,11 @@
 - At 1440, 720, and 412 CSS pixels, verified carousel navigation without horizontal scrolling, warmth column order, four reviewed examples, and the original funnel count.
 - Verified the 54.6-second tour plays inline on GitHub. The public MP4 matches the reviewed original. The [pull request check](https://github.com/chriszyu/career-dashboard/actions/runs/48206362475) passed before merge.
 
+## Discoverability update (pending review)
+
+- Added generated structural input JSON Schemas in docs/schemas, a static public about page, sitemap, llms.txt and descriptive page metadata. Runtime checks remain authoritative; no personal workspace JSON is included in the build.
+- Local verification: schema generation/check and both fictional fixtures passed Draft 2020-12 validation; npm test (24 tests), npm run build and npm run verify:public passed. Browser render verification is pending because Chromium is unavailable in this environment. Published status remains unchanged pending merge and deployment.
+
 ## Pending
 
 - In-product onboarding is a future feature.

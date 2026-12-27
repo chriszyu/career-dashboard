@@ -1,0 +1,18 @@
+# Career Dashboard
+
+> Local-first career CRM and job search dashboard for professional relationships, applications, interviews, company comparisons and follow-ups.
+
+The hosted demo uses fictional data. Real records must remain in external, local workspaces. Do not commit them or send them to public services. JSON Schemas describe the input shape; use the runtime workspace validator for cross-record constraints.
+
+## Start here
+- [About and live demo](https://chriszyu.github.io/career-dashboard/about/): product overview, privacy and setup.
+- [Repository README](https://github.com/chriszyu/career-dashboard#readme): installation, usage and data contract.
+- [Workspace guide](https://github.com/chriszyu/career-dashboard/blob/main/docs/workspaces.md): local workspace setup and examples.
+
+## Machine-readable data contract
+- [Context schema](https://raw.githubusercontent.com/chriszyu/career-dashboard/main/docs/schemas/context.schema.json): profile, stages, target roles and rubric.
+- [Records schema](https://raw.githubusercontent.com/chriszyu/career-dashboard/main/docs/schemas/records.schema.json): people, companies, applications, interviews and follow-ups.
+- [Runtime validator](https://github.com/chriszyu/career-dashboard/blob/main/src/data.ts): canonical Zod definitions and cross-record validation.
+
+## Optional
+- [License](https://github.com/chriszyu/career-dashboard/blob/main/LICENSE): MIT.

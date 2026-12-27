@@ -2,6 +2,10 @@
   "name": "career-dashboard",
   "version": "0.1.0",
   "private": true,
+  "description": "A local-first career CRM and job search dashboard for professional relationships, applications, interviews and opportunities.",
+  "repository": {"type": "git", "url": "https://github.com/chriszyu/career-dashboard.git"},
+  "homepage": "https://chriszyu.github.io/career-dashboard/",
+  "keywords": ["job-search", "career-management", "application-tracker", "personal-crm", "local-first", "privacy", "interview-tracker"],
   "type": "module",
   "license": "MIT",
   "engines": { "node": "^22.12.0 || >=24" },
@@ -12,7 +16,9 @@
     "build": "tsc --noEmit && vite build",
     "verify:public": "node scripts/check-public-build.mjs",
     "validate:workspace": "node scripts/validate-workspace.mjs",
-    "test": "vitest run tests/workspace.test.ts",
+    "schema:generate": "node scripts/export-workspace-schemas.mjs",
+    "schema:check": "node scripts/export-workspace-schemas.mjs --check",
+    "test": "npm run schema:check && vitest run tests/workspace.test.ts",
     "test:browser": "playwright test"
   },
   "dependencies": {
