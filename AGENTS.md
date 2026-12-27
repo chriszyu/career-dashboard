@@ -32,3 +32,9 @@ Co-authored-by: Codex <codex@localhost>
 Keep the same metadata in the PR description so it can survive squash merges. When authorized to squash-merge, explicitly preserve the relevant trailers in the resulting commit message, accurately reflecting all contributors and verified review status. If a merge tool cannot preserve the trailers, report that limitation before merging. Do not rewrite existing commits to add attribution.
 
 Repository governance, branch protection, tests, and privacy rules remain in force. The trailers are an audit convention, not proof of authorship or review; Git Blame still identifies the last recorded author, with agent details accessible in that commit's message.
+
+## Public discoverability
+
+For intentionally public repository changes, follow the [repository discoverability standard](https://github.com/chriszyu/chriszyu/blob/main/docs/repository-discoverability.md): clear GitHub description and relevant topics, descriptive README, approved public links, and machine-readable documentation where useful. Do not optimize or cross-link confidential, authenticated, or intentionally non-indexed material, and never infer permission from a public repository alone. Do not claim unsupported compatibility or guaranteed search/AI ranking.
+
+If Zod input definitions change, run `npm run schema:generate`. The checked-in schemas are structural contracts; the runtime validator remains authoritative. The public build must never contain a personal workspace.

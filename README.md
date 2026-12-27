@@ -1,10 +1,10 @@
 # Career Dashboard
 
-An open-source dashboard for managing career relationships, tracking application funnels, reviewing interviews, and comparing companies.
+An open-source, local-first career CRM and job search dashboard for managing professional relationships, tracking applications, reviewing interviews and comparing companies. Personal career records stay on your device.
 
 https://github.com/user-attachments/assets/554e07d7-bfbb-4a61-9c31-1b97885c4e15
 
-**[View Demo Dashboard](https://chriszyu.github.io/career-dashboard/)** · [Use it for your field](#use-it-for-your-field) · [Contribute](CONTRIBUTING.md)
+**[View Demo Dashboard](https://chriszyu.github.io/career-dashboard/)** · [Use it for your field](#use-it-for-your-field) · [About the dashboard](https://chriszyu.github.io/career-dashboard/about/) · [Contribute](CONTRIBUTING.md)
 
 ## The problem
 
@@ -58,6 +58,8 @@ npm run validate:workspace -- "$HOME/career-data"
 After validation passes, refocus or reload the open dashboard tab to pick up the updated `records.json` automatically.
 
 ### Quick data contract (`src/data.ts`)
+
+Machine-readable input schemas: [context.schema.json](docs/schemas/context.schema.json) and [records.schema.json](docs/schemas/records.schema.json). These are generated from the Zod definitions, not personal records. The [workspace guide](docs/workspaces.md) and runtime validator remain authoritative for cross-file relationships and refinements.
 
 | File | Required structure |
 | --- | --- |
